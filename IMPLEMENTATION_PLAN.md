@@ -15,31 +15,31 @@
 Everything below comes directly from **`/problem-statement`** (Section H) and **`data/dataset_Guide.pdf`** (Sections 5, 7, 8). **Every single box must be checked before final submission.**
 
 ### A. Official Submission Deliverables (Section H + `dataset_Guide.pdf` §8)
-- [ ] **GitHub Repository** with clean, modular code and a comprehensive **`README.md`** documenting your mock APIs and architecture.
-- [ ] **Working Chat-Based Citizen Submission & Tracking Interface** (text + voice + Marathi/Hindi/English + confirmation gate + dispute/reopen).
-- [ ] **Working Officer / Admin Dashboard** showing:
+- [x] **GitHub Repository** with clean, modular code and a comprehensive **`README.md`** documenting your mock APIs and architecture.
+- [x] **Working Chat-Based Citizen Submission & Tracking Interface** (text + voice + Marathi/Hindi/English + confirmation gate + dispute/reopen).
+- [x] **Working Officer / Admin Dashboard** showing:
   - Ticket queue with **AI summary**, **sentiment**, **confidence score**, and **policy-gate reason**
   - **Duplicate incident groups** (reviewable clusters without deleting individual tickets)
   - **SLA breach & proactive escalation alerts**
   - **`AI_SYSTEM` audit logs** & mock work-order/webhook dispatches
-- [ ] **Public Observability Trace Link** (Langfuse / LangSmith) showing live, PII-free Chain-of-Thought traces.
+- [x] **Public Observability Trace Link** (Langfuse / LangSmith) showing live, PII-free Chain-of-Thought traces.
 - [ ] **2–5 Minute Demo Walkthrough Video** covering the **3 mandatory demo scenarios** (below).
 
 ### B. The 3 Mandatory Demo Scenarios (`dataset_Guide.pdf` §7)
-- [ ] **Scenario 1 — Routine Case (Automated Workflow):** e.g., pothole / broken streetlight / missed garbage pickup (`auto_resolution_allowed = True`, high confidence) → auto-routed, work-order/webhook fired, `AI_SYSTEM` logged, citizen can confirm or dispute (dispute automatically reopens ticket).
-- [ ] **Scenario 2 — Sensitive Case (Human Review Only):** e.g., `C017` women safety, `C018` child safety, `C010` live electrical wire, `C026` threat, or `C030` confidential medical (`sensitive = True`, `identity_hiding = True`, `auto_resolution_allowed = False`) → policy gate blocks auto-close, identity masked (`ANON-xxxx`), EXIF/precise GPS stripped, routed exclusively to `HUMAN_OFFICER`.
-- [ ] **Scenario 3 — Duplicate or Likely-SLA-Breach Scenario:** Multiple citizens submit similar complaints in the same locality/window OR a ticket shows high predicted SLA breach risk → system creates a reviewable duplicate group / escalation alert **while preserving every individual `grievance_id`**.
+- [x] **Scenario 1 — Routine Case (Automated Workflow):** e.g., pothole / broken streetlight / missed garbage pickup (`auto_resolution_allowed = True`, high confidence) → auto-routed, work-order/webhook fired, `AI_SYSTEM` logged, citizen can confirm or dispute (dispute automatically reopens ticket).
+- [x] **Scenario 2 — Sensitive Case (Human Review Only):** e.g., `C017` women safety, `C018` child safety, `C010` live electrical wire, `C026` threat, or `C030` confidential medical (`sensitive = True`, `identity_hiding = True`, `auto_resolution_allowed = False`) → policy gate blocks auto-close, identity masked (`ANON-xxxx`), EXIF/precise GPS stripped, routed exclusively to `HUMAN_OFFICER`.
+- [x] **Scenario 3 — Duplicate or Likely-SLA-Breach Scenario:** Multiple citizens submit similar complaints in the same locality/window OR a ticket shows high predicted SLA breach risk → system creates a reviewable duplicate group / escalation alert **while preserving every individual `grievance_id`**.
 
 ### C. Mandatory Safety, Policy & Observability Rules (`dataset_Guide.pdf` §5 & §7)
-- [ ] **Never auto-close a sensitive grievance.**
-- [ ] **Read `sensitive` & `identity_hiding` dynamically from `grievance_category_master.csv`** (do not hard-code category IDs).
-- [ ] **Never automatically reject a grievance or determine legal liability.**
-- [ ] **Keep human review** for sensitive, uncertain, or low-confidence cases.
-- [ ] **Never silently merge duplicates** — every grievance keeps its own reference ID and status history.
-- [ ] **Treat AI summaries, risk scores, retrieved RAG cases, and image checks as recommendations, not verified facts** (display disclaimers in UI).
-- [ ] **Do not expose personal identifiers or precise complainant locations** in public dashboards or Langfuse traces (scrub PII & strip photo EXIF GPS when `identity_hiding = True`).
-- [ ] **Mandatory `AI_SYSTEM` actor logging:** Every automated action logs actor (`AI_SYSTEM`), timestamp, model/agent name, confidence, tool/action, affected record, and policy rule.
-- [ ] **Observability trace contents:** Agent hand-offs, tool calls, retrieved case IDs (`GRV-xxxxx`), structured outputs, confidence values, policy-gate outcomes, timestamps, and concise policy reasons (no private raw model reasoning or PII).
+- [x] **Never auto-close a sensitive grievance.**
+- [x] **Read `sensitive` & `identity_hiding` dynamically from `grievance_category_master.csv`** (do not hard-code category IDs).
+- [x] **Never automatically reject a grievance or determine legal liability.**
+- [x] **Keep human review** for sensitive, uncertain, or low-confidence cases.
+- [x] **Never silently merge duplicates** — every grievance keeps its own reference ID and status history.
+- [x] **Treat AI summaries, risk scores, retrieved RAG cases, and image checks as recommendations, not verified facts** (display disclaimers in UI).
+- [x] **Do not expose personal identifiers or precise complainant locations** in public dashboards or Langfuse traces (scrub PII & strip photo EXIF GPS when `identity_hiding = True`).
+- [x] **Mandatory `AI_SYSTEM` actor logging:** Every automated action logs actor (`AI_SYSTEM`), timestamp, model/agent name, confidence, tool/action, affected record, and policy rule.
+- [x] **Observability trace contents:** Agent hand-offs, tool calls, retrieved case IDs (`GRV-xxxxx`), structured outputs, confidence values, policy-gate outcomes, timestamps, and concise policy reasons (no private raw model reasoning or PII).
 
 ### D. Round 1 (Elimination) Checklist (Before Submission Deadline)
 - [ ] Team registered on [hackfusion.in](https://hackfusion.in/) (`3–4` members; check portal cutoff vs. Dec 9 target).
