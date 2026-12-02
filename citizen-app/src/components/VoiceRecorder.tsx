@@ -1,4 +1,10 @@
-import { Audio } from "expo-av";
+import {
+  AudioModule,
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  type AudioRecorder,
+} from "expo-audio";
 import React, { useRef, useState } from "react";
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
@@ -27,7 +33,7 @@ export function VoiceRecorder({
 }: VoiceRecorderProps) {
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const nativeRecRef = useRef<Audio.Recording | null>(null);
+  const nativeRecRef = useRef<AudioRecorder | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const webChunksRef = useRef<Blob[]>([]);
 
@@ -58,18 +64,18 @@ export function VoiceRecorder({
     }
 
     try {
-      const perm = await Audio.requestPermissionsAsync();
+      const perm = await requestRecordingPermissionsAsync();
       if (!perm.granted) {
         setError("Microphone permission required for voice complaint intake.");
         return;
       }
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true,
       });
-      const { recording: rec } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
+      const rec = new AudioModule.AudioRecorder(RecordingPresets.HIGH_QUALITY);
+      await rec.prepareToRecordAsync();
+      rec.record();
       nativeRecRef.current = rec;
       setRecording(true);
     } catch (err) {
@@ -89,8 +95,8 @@ export function VoiceRecorder({
       const rec = nativeRecRef.current;
       nativeRecRef.current = null;
       if (!rec) return;
-      await rec.stopAndUnloadAsync();
-      const uri = rec.getURI();
+      await rec.stop();
+      const uri = rec.uri;
       if (uri) {
         const resp = await fetch(uri);
         const blob = await resp.blob();

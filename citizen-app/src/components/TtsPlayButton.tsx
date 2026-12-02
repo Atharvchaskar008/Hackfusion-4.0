@@ -1,4 +1,4 @@
-import { Audio } from "expo-av";
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import React, { useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { citizenApi } from "../api/client";
@@ -39,7 +39,7 @@ export function TtsPlayButton({
 
   const webAudioRef = useRef<HTMLAudioElement | null>(null);
   const webUrlRef = useRef<string | null>(null);
-  const nativeSoundRef = useRef<Audio.Sound | null>(null);
+  const nativePlayerRef = useRef<AudioPlayer | null>(null);
 
   const stopPlayback = async () => {
     if (webAudioRef.current) {
@@ -50,14 +50,14 @@ export function TtsPlayButton({
       URL.revokeObjectURL(webUrlRef.current);
       webUrlRef.current = null;
     }
-    if (nativeSoundRef.current) {
+    if (nativePlayerRef.current) {
       try {
-        await nativeSoundRef.current.stopAsync();
-        await nativeSoundRef.current.unloadAsync();
+        nativePlayerRef.current.pause();
+        nativePlayerRef.current.remove();
       } catch {
-        // Ignore cleanup errors if already unloaded.
+        // Ignore cleanup errors if already released.
       }
-      nativeSoundRef.current = null;
+      nativePlayerRef.current = null;
     }
     setPlaying(false);
   };
@@ -104,21 +104,19 @@ export function TtsPlayButton({
         await audioEl.play();
         setPlaying(true);
       } else {
-        await Audio.setAudioModeAsync({
-          allowsRecordingIOS: false,
-          playsInSilentModeIOS: true,
+        await setAudioModeAsync({
+          allowsRecording: false,
+          playsInSilentMode: true,
         });
         const dataUri = `data:${contentType || "audio/mpeg"};base64,${arrayBufferToBase64(bytes)}`;
-        const { sound } = await Audio.Sound.createAsync(
-          { uri: dataUri },
-          { shouldPlay: true }
-        );
-        nativeSoundRef.current = sound;
-        sound.setOnPlaybackStatusUpdate((status) => {
-          if (status.isLoaded && status.didJustFinish) {
+        const player = createAudioPlayer(dataUri);
+        nativePlayerRef.current = player;
+        player.addListener("playbackStatusUpdate", (status) => {
+          if (status.didJustFinish) {
             void stopPlayback();
           }
         });
+        player.play();
         setPlaying(true);
       }
     } catch (err) {

@@ -282,7 +282,7 @@ export function CommandAssistantPage({
               Active Cases ({visibleCases.length})
             </h2>
             <p className="text-xs text-slate-600">
-              Review active tickets directly below the assistant or click Ask AI on any row.
+              Review active tickets directly below the assistant or open any Case File.
             </p>
           </div>
 
@@ -361,17 +361,6 @@ export function CommandAssistantPage({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void sendMessage(
-                          `Explain ticket ${g.grievance_id} — why is its status ${g.status} and what should I do next?`
-                        )
-                      }
-                      className="px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50 text-blue-900 text-xs font-semibold hover:bg-blue-100"
-                    >
-                      Ask AI
-                    </button>
                     <button
                       type="button"
                       onClick={() => onOpenTicketId(g.grievance_id)}

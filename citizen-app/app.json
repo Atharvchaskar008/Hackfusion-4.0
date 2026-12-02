@@ -27,6 +27,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "67b7f8b8-355b-4128-8d06-f7d8018319e6"
+      }
+    },
+    "owner": "atharvchaskar",
+    "plugins": [
+      "expo-audio"
+    ]
   }
 }
