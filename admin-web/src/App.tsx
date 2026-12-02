@@ -1,7 +1,118 @@
+import { useCallback, useEffect, useState } from "react";
+import { Layout, type AdminTab } from "./components/Layout";
+import { api, type Category, type Department, type Grievance } from "./lib/api";
+import { AuthProvider, useAuth } from "./lib/auth";
+
+function DashboardShell() {
+  const { token, officerName, loading: authLoading, error: authError, reauth } = useAuth();
+  const [activeTab, setActiveTab] = useState<AdminTab>("queue");
+  const [queue, setQueue] = useState<Grievance[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [runningDemo, setRunningDemo] = useState(false);
+  const [banner, setBanner] = useState<string | null>(null);
+
+  const loadCore = useCallback(async () => {
+    if (!token) return;
+    setRefreshing(true);
+    try {
+      const [qData, catData, deptData] = await Promise.all([
+        api.getQueue(token),
+        categories.length ? Promise.resolve(categories) : api.getCategories(token),
+        departments.length ? Promise.resolve(departments) : api.getDepartments(token),
+      ]);
+      setQueue(qData);
+      if (!categories.length) setCategories(catData);
+      if (!departments.length) setDepartments(deptData);
+    } catch (err) {
+      setBanner(err instanceof Error ? err.message : "Failed to fetch queue");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [token, categories, departments]);
+
+  useEffect(() => {
+    if (token) {
+      void loadCore();
+    }
+  }, [token, loadCore]);
+
+  const handleRunDemo = async () => {
+    if (!token) return;
+    setRunningDemo(true);
+    setBanner(null);
+    try {
+      const res = await api.runDemoScenarios(token);
+      setBanner(`Executed ${res.created_count} mandatory demo scenario tickets.`);
+      await loadCore();
+    } catch (err) {
+      setBanner(err instanceof Error ? err.message : "Demo run failed");
+    } finally {
+      setRunningDemo(false);
+    }
+  };
+
+  if (authLoading) {
+    return <div className="p-8 text-sm text-slate-600">Connecting to Nivaran API...</div>;
+  }
+
+  if (authError || !token) {
+    return (
+      <div className="p-8 max-w-md mx-auto">
+        <div className="p-4 border border-rose-300 bg-rose-50 rounded text-sm text-rose-800 space-y-3">
+          <div>Backend unavailable: {authError || "No token"}</div>
+          <button
+            type="button"
+            onClick={() => void reauth()}
+            className="px-3 py-1.5 bg-slate-900 text-white rounded text-xs"
+          >
+            Retry Connection
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const stats = {
+    total: queue.length,
+    sensitive: queue.filter((g) => g.sensitive || g.identity_hiding).length,
+    slaAtRisk: queue.filter((g) => g.sla_alert_status !== "NONE").length,
+    disputed: queue.filter((g) => g.status === "Disputed").length,
+  };
+
+  return (
+    <Layout
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      officerName={officerName}
+      stats={stats}
+      refreshing={refreshing}
+      runningDemo={runningDemo}
+      onRefresh={() => void loadCore()}
+      onRunDemo={() => void handleRunDemo()}
+    >
+      {banner && (
+        <div className="mb-4 px-3 py-2 rounded border border-slate-300 bg-white text-xs text-slate-700 flex items-center justify-between">
+          <span>{banner}</span>
+          <button type="button" onClick={() => setBanner(null)} className="text-slate-400 hover:text-slate-700">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <div className="p-4 bg-white border border-slate-200 rounded text-xs text-slate-600">
+        Active Tab: <span className="font-semibold text-slate-900">{activeTab}</span> — Loaded{" "}
+        {queue.length} grievances, {categories.length} policy categories, {departments.length} departments.
+      </div>
+    </Layout>
+  );
+}
+
 export default function App() {
   return (
-    <div className="p-6 text-sm text-slate-800">
-      Nivaran Officer Command Centre
-    </div>
+    <AuthProvider>
+      <DashboardShell />
+    </AuthProvider>
   );
 }
