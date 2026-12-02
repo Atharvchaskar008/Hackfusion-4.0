@@ -376,6 +376,34 @@ class DatabaseRepository:
                 ).fetchone()
         return self._vault.get(vault_id)
 
+    def list_grievances_by_auth_user(self, auth_user_id: str) -> list[dict[str, Any]]:
+        """Return tickets owned by a specific authenticated citizen auth_user_id."""
+        if self._pool is not None:
+            with self._pool.connection() as conn:
+                return conn.execute(
+                    """
+                    SELECT g.*, cv.anonymized_alias
+                    FROM grievances g
+                    JOIN citizen_vault cv ON cv.vault_id = g.vault_id
+                    WHERE cv.auth_user_id = %s::uuid
+                    ORDER BY g.created_at DESC
+                    """,
+                    (auth_user_id,),
+                ).fetchall()
+
+        matching_vaults = {
+            vid: v["anonymized_alias"]
+            for vid, v in self._vault.items()
+            if str(v.get("auth_user_id")) == str(auth_user_id)
+        }
+        rows = []
+        for g in sorted(self._grievances.values(), key=lambda r: r["created_at"], reverse=True):
+            if g.get("vault_id") in matching_vaults:
+                copy = {k: v for k, v in g.items() if k != "embedding"}
+                copy["anonymized_alias"] = matching_vaults[g["vault_id"]]
+                rows.append(copy)
+        return rows
+
     # ------------------------------------------------------------------
     # Live Grievances & Duplicate Groups
     # ------------------------------------------------------------------

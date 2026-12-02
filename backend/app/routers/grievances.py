@@ -2,30 +2,45 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.agents.graph import run_grievance_pipeline
 from app.config import Settings, get_settings
 from app.db import DatabaseRepository, get_repo
 from app.schemas import (
+    AssignUpdateRequest,
+    DisputeRequest,
     GrievanceOut,
     GrievanceSubmitRequest,
     IntakeDraftRequest,
     IntakeDraftResponse,
+    StatusUpdateRequest,
 )
 from app.security import (
     AuthenticatedUser,
     generate_anon_alias,
     get_current_user,
+    require_officer,
     scrub_pii,
 )
+from app.services.audit_service import record_audit_event
 from app.services.embedding_service import EmbeddingService
 from app.services.gemini_service import GeminiService
 from app.services.geo_service import resolve_location_with_privacy
+from app.services.notification_service import dispatch_citizen_notification
 
 router = APIRouter(prefix="/api/grievances", tags=["grievances"])
+
+
+def _to_auth_uuid(user_id: str) -> str:
+    try:
+        return str(uuid.UUID(user_id))
+    except ValueError:
+        return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"nivaran:{user_id}"))
 
 
 def _load_local_image_bytes(image_url: str | None) -> bytes | None:
@@ -126,7 +141,7 @@ def submit_confirmed_grievance(
     alias = generate_anon_alias()
     effective_hide = bool(cat["identity_hiding"] or body.anonymous)
     vault_id = repo.create_citizen_vault(
-        auth_user_id=None,
+        auth_user_id=_to_auth_uuid(user.user_id),
         anonymized_alias=alias,
         full_name=None if body.anonymous else (body.citizen_name or user.display_name),
         phone=None if body.anonymous else (body.citizen_phone or user.phone),
@@ -186,3 +201,200 @@ def submit_confirmed_grievance(
         },
     )
     return final_state["persisted_grievance"]
+
+
+@router.get("/my", response_model=list[GrievanceOut])
+def list_my_grievances(
+    user: AuthenticatedUser = Depends(get_current_user),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> list[dict]:
+    """Return tickets submitted by the authenticated citizen."""
+    return repo.list_grievances_by_auth_user(_to_auth_uuid(user.user_id))
+
+
+@router.get("/{grievance_id}", response_model=GrievanceOut)
+def get_grievance_detail(
+    grievance_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> dict:
+    """Return a single ticket for the owning citizen or an officer."""
+    row = repo.get_grievance(grievance_id)
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grievance not found")
+    vault = repo.get_citizen_vault(str(row["vault_id"])) if row.get("vault_id") else None
+    if user.role == "citizen":
+        if not vault or str(vault.get("auth_user_id")) != _to_auth_uuid(user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+    row["anonymized_alias"] = vault.get("anonymized_alias") if vault else None
+    return row
+
+
+@router.patch("/{grievance_id}/assign", response_model=GrievanceOut)
+def assign_grievance(
+    grievance_id: str,
+    body: AssignUpdateRequest,
+    officer: AuthenticatedUser = Depends(require_officer),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> dict:
+    """Reassign department or duty officer and record HUMAN_OFFICER audit trail."""
+    existing = repo.get_grievance(grievance_id)
+    if not existing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grievance not found")
+
+    target_dept_id = body.department_id or existing["department_id"]
+    dept = repo.get_department(target_dept_id)
+    if not dept:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid department_id")
+
+    updated = repo.update_grievance(
+        grievance_id,
+        {
+            "department_id": target_dept_id,
+            "assigned_officer": body.assigned_officer,
+            "status": "In Progress" if existing["status"] == "Submitted" else existing["status"],
+        },
+    )
+    record_audit_event(
+        repo,
+        grievance_id=grievance_id,
+        actor="HUMAN_OFFICER",
+        agent_or_user_name=officer.display_name,
+        action="OFFICER_REASSIGN",
+        policy_rule_applied="HUMAN_SUPERVISION",
+        decision_summary=f"Assigned to {dept['department_name']} / {body.assigned_officer}. {body.reason}",
+    )
+    return updated  # type: ignore[return-value]
+
+
+@router.patch("/{grievance_id}/status", response_model=GrievanceOut)
+def update_grievance_status(
+    grievance_id: str,
+    body: StatusUpdateRequest,
+    officer: AuthenticatedUser = Depends(require_officer),
+    cfg: Settings = Depends(get_settings),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> dict:
+    """Update ticket status (with optional Before/After Gemini photo check) & notify citizen."""
+    existing = repo.get_grievance(grievance_id)
+    if not existing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grievance not found")
+
+    updates: dict = {"status": body.status}
+    if body.resolution_text is not None:
+        updates["resolution_text"] = body.resolution_text
+    if body.status in {"Resolved", "Closed"}:
+        updates["resolution_actor"] = "HUMAN_OFFICER"
+        updates["ai_auto_closed"] = False
+        updates["resolved_at"] = datetime.now(timezone.utc)
+
+    if body.after_image_url:
+        updates["after_image_url"] = body.after_image_url
+        after_bytes = _load_local_image_bytes(body.after_image_url)
+        before_bytes = _load_local_image_bytes(existing.get("image_url"))
+        if after_bytes:
+            gemini = GeminiService(cfg)
+            updates["ai_verification_assessment"] = gemini.assess_before_after_repair(
+                before_bytes=before_bytes,
+                after_bytes=after_bytes,
+                complaint_summary=existing["ai_summary"],
+            )
+
+    updated = repo.update_grievance(grievance_id, updates)
+    dept = repo.get_department(existing["department_id"])
+    vault = repo.get_citizen_vault(str(existing["vault_id"])) if existing.get("vault_id") else None
+
+    if vault:
+        dispatch_citizen_notification(
+            repo,
+            cfg,
+            grievance_id=grievance_id,
+            status=body.status,
+            identity_hiding=bool(existing["identity_hiding"]),
+            department_name=dept["department_name"] if dept else existing["department_id"],
+            phone=vault.get("phone"),
+            email=vault.get("email"),
+        )
+
+    record_audit_event(
+        repo,
+        grievance_id=grievance_id,
+        actor="HUMAN_OFFICER",
+        agent_or_user_name=officer.display_name,
+        action=f"STATUS_UPDATED_{body.status.upper()}",
+        policy_rule_applied="OFFICER_WORKFLOW",
+        decision_summary=body.resolution_text or f"Status updated to {body.status}.",
+    )
+    return updated  # type: ignore[return-value]
+
+
+@router.post("/{grievance_id}/dispute", response_model=GrievanceOut)
+def confirm_or_dispute_resolution(
+    grievance_id: str,
+    body: DisputeRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    cfg: Settings = Depends(get_settings),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> dict:
+    """Citizen confirms resolution or disputes it (disputes automatically reopen for human review)."""
+    existing = repo.get_grievance(grievance_id)
+    if not existing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grievance not found")
+
+    vault = repo.get_citizen_vault(str(existing["vault_id"])) if existing.get("vault_id") else None
+    if user.role == "citizen":
+        if not vault or str(vault.get("auth_user_id")) != _to_auth_uuid(user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+
+    if body.action == "confirm":
+        updated = repo.update_grievance(
+            grievance_id,
+            {"status": "Closed", "resolved_at": datetime.now(timezone.utc)},
+        )
+        record_audit_event(
+            repo,
+            grievance_id=grievance_id,
+            actor="CITIZEN",
+            agent_or_user_name=vault.get("anonymized_alias", "citizen") if vault else "citizen",
+            action="CITIZEN_CONFIRMED_RESOLUTION",
+            policy_rule_applied="CUSTOMER_CONFIRMATION_GATE",
+            decision_summary="Citizen confirmed issue is resolved.",
+        )
+        return updated  # type: ignore[return-value]
+
+    # Dispute action automatically reopens the ticket for mandatory human review
+    dispute_reason = scrub_pii(body.reason or "Issue remains unresolved per citizen feedback.")
+    new_count = int(existing.get("dispute_count", 0)) + 1
+    updated = repo.update_grievance(
+        grievance_id,
+        {
+            "status": "Disputed",
+            "ai_auto_closed": False,
+            "resolution_actor": "NOT_RESOLVED",
+            "dispute_reason": dispute_reason,
+            "dispute_count": new_count,
+            "sla_alert_status": "ESCALATED",
+        },
+    )
+    dept = repo.get_department(existing["department_id"])
+    if vault:
+        dispatch_citizen_notification(
+            repo,
+            cfg,
+            grievance_id=grievance_id,
+            status="Disputed (Reopened)",
+            identity_hiding=bool(existing["identity_hiding"]),
+            department_name=dept["department_name"] if dept else existing["department_id"],
+            phone=vault.get("phone"),
+            email=vault.get("email"),
+        )
+    record_audit_event(
+        repo,
+        grievance_id=grievance_id,
+        actor="CITIZEN",
+        agent_or_user_name=vault.get("anonymized_alias", "citizen") if vault else "citizen",
+        action="CITIZEN_DISPUTED_REOPENED",
+        policy_rule_applied="DISPUTE_AUTO_REOPEN",
+        decision_summary=f"Ticket reopened automatically after citizen dispute #{new_count}: {dispute_reason}",
+    )
+    return updated  # type: ignore[return-value]
