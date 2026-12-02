@@ -145,3 +145,83 @@ def test_tts_endpoint_returns_playable_audio(
     assert res.status_code == 200
     assert res.headers["content-type"] in ("audio/wav", "audio/mpeg")
     assert len(res.content) > 44
+
+
+def test_full_dossier_custom_outreach_and_command_assistant(
+    client: TestClient,
+    citizen_headers: dict[str, str],
+    officer_headers: dict[str, str],
+) -> None:
+    created = client.post(
+        "/api/grievances",
+        headers=citizen_headers,
+        json={
+            "raw_complaint_text": "Pipeline leaking near CIDCO road Nanded for 3 days.",
+            "english_complaint_text": "Pipeline leaking near CIDCO road Nanded for 3 days.",
+            "category_id": "C003",
+            "broad_location_taluka": "Nanded",
+            "broad_location_locality": "CIDCO",
+            "confidence_score": 0.92,
+            "confirmed_by_citizen": True,
+        },
+    ).json()
+    gid = created["grievance_id"]
+
+    # Custom WhatsApp + Twilio SMS + Voice Call outreach
+    outreach = client.post(
+        f"/api/grievances/{gid}/notify",
+        headers=officer_headers,
+        json={
+            "channels": ["whatsapp", "sms", "voice_call"],
+            "custom_message": "Water Supply field crew scheduled for inspection at 10 AM.",
+        },
+    )
+    assert outreach.status_code == 200
+    assert len(outreach.json()["dispatched"]) == 3
+    bodies = " | ".join(d["message_body"] for d in outreach.json()["dispatched"])
+    assert "[SMS via Twilio]" in bodies and "[Twilio Voice Call]" in bodies
+
+    # Full ticket dossier endpoint
+    dossier = client.get(f"/api/admin/grievances/{gid}/full", headers=officer_headers)
+    assert dossier.status_code == 200
+    data = dossier.json()
+    assert data["grievance"]["grievance_id"] == gid
+    assert data["department"]["department_id"] == "D002"
+    assert data["category"]["category_id"] == "C003"
+    assert data["vault_summary"]["masked_phone"].endswith("3210")
+    assert len(data["notifications"]) >= 3
+    assert len(data["work_orders"]) >= 1
+    assert len(data["audit_logs"]) >= 2
+
+    # Sensitive case outreach must strip custom complaint text / details
+    sens = client.post(
+        "/api/grievances",
+        headers=citizen_headers,
+        json={
+            "raw_complaint_text": "Confidential women harassment report in Bhokar.",
+            "english_complaint_text": "Confidential women harassment report in Bhokar.",
+            "category_id": "C017",
+            "broad_location_taluka": "Bhokar",
+            "broad_location_locality": "Bhokar Bus Stand",
+            "confidence_score": 0.95,
+            "confirmed_by_citizen": True,
+        },
+    ).json()
+    sens_notify = client.post(
+        f"/api/grievances/{sens['grievance_id']}/notify",
+        headers=officer_headers,
+        json={"channels": ["voice_call", "whatsapp"], "custom_message": "Sensitive harassment detail leak attempt"},
+    )
+    assert sens_notify.status_code == 200
+    for item in sens_notify.json()["dispatched"]:
+        assert "harassment" not in item["message_body"].lower()
+        assert "leak attempt" not in item["message_body"].lower()
+
+    # Command Centre natural-language assistant
+    assist = client.post(
+        "/api/admin/assistant",
+        headers=officer_headers,
+        json={"question": "What needs attention and how are sensitive cases protected?"},
+    )
+    assert assist.status_code == 200
+    assert "answer" in assist.json() and len(assist.json()["answer"]) > 10

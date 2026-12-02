@@ -192,35 +192,35 @@ export function QueuePage({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900">
+                      <span className="text-base font-bold text-slate-900">
                         {cat?.subcategory || g.category_id}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${statusBadge.className}`}
+                        className={`px-2 py-0.5 rounded border text-[11px] font-semibold ${statusBadge.className}`}
                       >
                         {statusBadge.label}
                       </span>
                       <span
-                        className={`px-1.5 py-0.5 rounded border text-[10px] font-medium ${
+                        className={`px-2 py-0.5 rounded border text-[11px] font-medium ${
                           PRIORITY_STYLE[g.priority] || PRIORITY_STYLE.MEDIUM
                         }`}
                       >
                         {g.priority} Priority
                       </span>
                       {g.identity_hiding && (
-                        <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-200 text-[10px] font-semibold">
+                        <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-200 text-[11px] font-semibold">
                           Identity Protected ({g.anonymized_alias || "ANON"})
                         </span>
                       )}
                       {g.duplicate_group_id && (
-                        <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-200 text-[10px] font-semibold">
+                        <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-200 text-[11px] font-semibold">
                           Linked Duplicate Cluster
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-slate-500">
                       Ticket <span className="font-mono font-semibold text-slate-700">{g.grievance_id}</span> ·{" "}
-                      Category <span className="font-mono">{g.category_id}</span> · Responsible Team:{" "}
+                      Rule <span className="font-mono">{g.category_id}</span> · Assigned Team:{" "}
                       <span className="font-semibold text-slate-800">
                         {dept?.department_name || g.department_id}
                       </span>
@@ -230,14 +230,14 @@ export function QueuePage({
                   <button
                     type="button"
                     onClick={() => onSelectTicket(g)}
-                    className="px-3.5 py-1.5 rounded bg-slate-900 text-white font-semibold hover:bg-slate-800 shrink-0"
+                    className="px-4 py-2 rounded bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 shrink-0"
                   >
-                    Open Case Briefing →
+                    Open Full Case →
                   </button>
                 </div>
 
-                {/* Plain-English Narrative */}
-                <p className="text-slate-800 leading-relaxed bg-slate-50 border border-slate-100 rounded p-2.5">
+                {/* Natural-Language Record */}
+                <p className="text-sm text-slate-800 leading-relaxed bg-slate-50 border border-slate-100 rounded p-3">
                   {buildTicketStory(g, cat, dept)}
                 </p>
 

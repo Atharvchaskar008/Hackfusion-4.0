@@ -7,9 +7,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.agents.graph import run_grievance_pipeline
 from app.config import Settings, get_settings
 from app.db import DatabaseRepository, get_repo
-from app.schemas import DuplicateGroupUpdateRequest, GrievanceOut, WorkOrderCreateRequest
-from app.security import AuthenticatedUser, generate_anon_alias, require_officer
+from app.schemas import (
+    CommandAssistantRequest,
+    DuplicateGroupUpdateRequest,
+    GrievanceOut,
+    WorkOrderCreateRequest,
+)
+from app.security import AuthenticatedUser, generate_anon_alias, mask_contact, require_officer
 from app.services.audit_service import record_audit_event, verify_audit_chain
+from app.services.command_assistant import answer_command_query
 from app.services.embedding_service import EmbeddingService
 from app.services.gemini_service import GeminiService
 from app.services.geo_service import NANDED_TALUKA_CENTROIDS
@@ -47,6 +53,86 @@ def get_admin_queue(
         limit=limit,
     )
     return _attach_aliases(repo, rows)
+
+
+@router.get("/admin/grievances/{grievance_id}/full")
+def get_full_ticket_dossier(
+    grievance_id: str,
+    _officer: AuthenticatedUser = Depends(require_officer),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> dict:
+    """Return every related record for a grievance: policy rule, department, precedents, cluster, logs."""
+    g = repo.get_grievance(grievance_id)
+    if not g:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grievance not found")
+
+    vault = repo.get_citizen_vault(str(g["vault_id"])) if g.get("vault_id") else None
+    g["anonymized_alias"] = vault.get("anonymized_alias") if vault else "ANON"
+
+    cat = repo.get_category(g["category_id"])
+    dept = repo.get_department(g["department_id"])
+
+    ref_ids = [
+        r["grievance_id"] if isinstance(r, dict) else str(r)
+        for r in (g.get("retrieved_case_ids") or [])
+    ]
+    precedents = repo.get_historical_grievances_by_ids(ref_ids)
+    sim_by_id = {
+        (r["grievance_id"] if isinstance(r, dict) else str(r)): (
+            r.get("similarity") if isinstance(r, dict) else None
+        )
+        for r in (g.get("retrieved_case_ids") or [])
+    }
+    for p in precedents:
+        p["similarity"] = sim_by_id.get(p["grievance_id"])
+
+    duplicate_cluster = None
+    if g.get("duplicate_group_id"):
+        groups = repo.list_duplicate_groups()
+        duplicate_cluster = next(
+            (grp for grp in groups if str(grp["group_id"]) == str(g["duplicate_group_id"])),
+            None,
+        )
+
+    sla_stats = repo.get_historical_sla_stats().get(g["category_id"])
+
+    vault_summary = {
+        "anonymized_alias": vault.get("anonymized_alias") if vault else "ANON",
+        "has_phone": bool(vault and vault.get("phone")),
+        "has_email": bool(vault and vault.get("email")),
+        "masked_phone": mask_contact(vault.get("phone")) if vault and vault.get("phone") else None,
+        "masked_email": mask_contact(vault.get("email")) if vault and vault.get("email") else None,
+        "identity_protected": bool(g.get("identity_hiding") or g.get("sensitive")),
+    }
+
+    return {
+        "grievance": g,
+        "category": cat,
+        "department": dept,
+        "vault_summary": vault_summary,
+        "historical_precedents": precedents,
+        "duplicate_cluster": duplicate_cluster,
+        "work_orders": repo.list_work_orders(grievance_id=grievance_id),
+        "notifications": repo.list_notifications(grievance_id=grievance_id),
+        "audit_logs": repo.list_audit_logs(grievance_id=grievance_id, limit=100),
+        "category_historical_stats": sla_stats,
+    }
+
+
+@router.post("/admin/assistant")
+def query_command_assistant(
+    body: CommandAssistantRequest,
+    _officer: AuthenticatedUser = Depends(require_officer),
+    cfg: Settings = Depends(get_settings),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> dict:
+    """Natural-language Command Arena bar querying live queue, teams, precedents & rules."""
+    return answer_command_query(
+        repo,
+        cfg,
+        question=body.question,
+        active_grievance_id=body.active_grievance_id,
+    )
 
 
 @router.get("/admin/duplicates")

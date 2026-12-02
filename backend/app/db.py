@@ -259,8 +259,33 @@ class DatabaseRepository:
         scored.sort(key=lambda item: item[0], reverse=True)
         return [item[1] for item in scored[:top_k]]
 
+    def get_historical_grievances_by_ids(self, grievance_ids: list[str]) -> list[dict[str, Any]]:
+        """Fetch full historical precedent rows by grievance_id (excluding vector)."""
+        clean_ids = [str(gid).strip() for gid in grievance_ids if gid]
+        if not clean_ids:
+            return []
+        if self._pool is not None:
+            sql = (
+                "SELECT grievance_id, complaint_text, category_id, category, subcategory, "
+                "department_id, broad_location_taluka, broad_location_locality, "
+                "submission_date, resolution_date, status, resolution_text, citizen_feedback, "
+                "priority, sla_days, sensitive, identity_hiding, resolution_actor, ai_auto_closed "
+                "FROM historical_grievances WHERE grievance_id = ANY(%s)"
+            )
+            with self._pool.connection() as conn:
+                rows = conn.execute(sql, (clean_ids,)).fetchall()
+            by_id = {r["grievance_id"]: r for r in rows}
+            return [by_id[gid] for gid in clean_ids if gid in by_id]
+
+        by_id = {r["grievance_id"]: r for r in self._historical}
+        return [
+            {k: v for k, v in by_id[gid].items() if k != "embedding"}
+            for gid in clean_ids
+            if gid in by_id
+        ]
+
     def get_historical_sla_stats(self) -> dict[str, dict[str, Any]]:
-        """Return breach rate & average resolution days grouped by category_id."""
+        """Return breach rate, satisfaction metrics & avg resolution days by category_id."""
         if self._pool is not None:
             sql = """
                 SELECT
@@ -271,6 +296,12 @@ class DatabaseRepository:
                         CASE WHEN resolution_date IS NOT NULL
                              AND (resolution_date - submission_date) > sla_days THEN 1 ELSE 0 END
                     ) AS breached_cases,
+                    SUM(
+                        CASE WHEN LOWER(COALESCE(citizen_feedback, '')) = 'satisfied' THEN 1 ELSE 0 END
+                    ) AS satisfied_cases,
+                    SUM(
+                        CASE WHEN LOWER(COALESCE(citizen_feedback, '')) = 'not satisfied' THEN 1 ELSE 0 END
+                    ) AS not_satisfied_cases,
                     AVG(
                         CASE WHEN resolution_date IS NOT NULL
                              THEN (resolution_date - submission_date)::float ELSE NULL END
@@ -284,11 +315,16 @@ class DatabaseRepository:
             for r in rows:
                 resolved = r["resolved_cases"] or 0
                 breached = r["breached_cases"] or 0
+                satisfied = r["satisfied_cases"] or 0
+                not_sat = r["not_satisfied_cases"] or 0
                 out[r["category_id"]] = {
                     "total_cases": r["total_cases"],
                     "resolved_cases": resolved,
                     "breached_cases": breached,
                     "breach_rate": round(breached / resolved, 3) if resolved else 0.0,
+                    "satisfied_cases": satisfied,
+                    "not_satisfied_cases": not_sat,
+                    "satisfaction_rate": round(satisfied / resolved, 3) if resolved else 0.0,
                     "avg_resolution_days": round(float(r["avg_resolution_days"] or 0.0), 2),
                 }
             return out
@@ -300,7 +336,14 @@ class DatabaseRepository:
         for cat_id, rows in grouped.items():
             resolved_durations: list[int] = []
             breached = 0
+            satisfied = 0
+            not_sat = 0
             for r in rows:
+                fb = str(r.get("citizen_feedback") or "").strip().lower()
+                if fb == "satisfied":
+                    satisfied += 1
+                elif fb == "not satisfied":
+                    not_sat += 1
                 if r.get("resolution_date"):
                     d1 = datetime.strptime(str(r["submission_date"]), "%Y-%m-%d").date()
                     d2 = datetime.strptime(str(r["resolution_date"]), "%Y-%m-%d").date()
@@ -314,6 +357,9 @@ class DatabaseRepository:
                 "resolved_cases": resolved_count,
                 "breached_cases": breached,
                 "breach_rate": round(breached / resolved_count, 3) if resolved_count else 0.0,
+                "satisfied_cases": satisfied,
+                "not_satisfied_cases": not_sat,
+                "satisfaction_rate": round(satisfied / resolved_count, 3) if resolved_count else 0.0,
                 "avg_resolution_days": round(sum(resolved_durations) / resolved_count, 2)
                 if resolved_count
                 else 0.0,

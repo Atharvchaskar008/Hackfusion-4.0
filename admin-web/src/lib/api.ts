@@ -106,6 +106,46 @@ export interface Grievance {
   updated_at: string;
 }
 
+export interface FullPrecedentCase extends HistoricalGrievance {
+  similarity?: number | null;
+}
+
+export interface FullTicketDossier {
+  grievance: Grievance;
+  category: Category | null;
+  department: Department | null;
+  vault_summary: {
+    anonymized_alias: string;
+    has_phone: boolean;
+    has_email: boolean;
+    masked_phone: string | null;
+    masked_email: string | null;
+    identity_protected: boolean;
+  };
+  historical_precedents: FullPrecedentCase[];
+  duplicate_cluster: DuplicateGroup | null;
+  work_orders: WorkOrder[];
+  notifications: NotificationOutboxItem[];
+  audit_logs: AuditLogEntry[];
+  category_historical_stats: {
+    total_cases: number;
+    resolved_cases: number;
+    breached_cases: number;
+    breach_rate: number;
+    satisfied_cases?: number;
+    not_satisfied_cases?: number;
+    satisfaction_rate?: number;
+    avg_resolution_days: number;
+  } | null;
+}
+
+export interface CommandAssistantResponse {
+  answer: string;
+  referenced_grievance_ids: string[];
+  suggested_tab: string | null;
+  mode: "gemini" | "deterministic";
+}
+
 export interface DuplicateGroup {
   group_id: string;
   title: string;
@@ -292,5 +332,31 @@ export const api = {
   runDemoScenarios: (token: string) =>
     request<{ created_count: number }>("/api/admin/demo-scenarios", token, {
       method: "POST",
+    }),
+
+  getFullDossier: (token: string, grievanceId: string) =>
+    request<FullTicketDossier>(`/api/admin/grievances/${grievanceId}/full`, token),
+
+  sendCitizenOutreach: (
+    token: string,
+    grievanceId: string,
+    payload: {
+      channels: Array<"whatsapp" | "sms" | "voice_call" | "email">;
+      custom_message?: string;
+    }
+  ) =>
+    request<{ grievance_id: string; dispatched: NotificationOutboxItem[] }>(
+      `/api/grievances/${grievanceId}/notify`,
+      token,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+
+  askAssistant: (
+    token: string,
+    payload: { question: string; active_grievance_id?: string | null }
+  ) =>
+    request<CommandAssistantResponse>("/api/admin/assistant", token, {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 };

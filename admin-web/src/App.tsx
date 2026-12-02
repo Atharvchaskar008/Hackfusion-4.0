@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CommandAssistantBar } from "./components/CommandAssistantBar";
 import { Layout, type AdminTab } from "./components/Layout";
-import { TicketDrawer } from "./components/TicketDrawer";
 import { api, type Category, type Department, type Grievance } from "./lib/api";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { exportQueueBriefCsv, needsOfficerDecision } from "./lib/plainEnglish";
 import { AuditLogsPage } from "./pages/AuditLogsPage";
+import { CaseDetailPage } from "./pages/CaseDetailPage";
 import { CommandGuidePage } from "./pages/CommandGuidePage";
 import { CommandOverviewPage } from "./pages/CommandOverviewPage";
 import { DuplicatesPage } from "./pages/DuplicatesPage";
@@ -17,13 +18,13 @@ import { SlaAlertsPage } from "./pages/SlaAlertsPage";
 function DashboardShell() {
   const { token, officerName, loading: authLoading, error: authError, reauth } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
   const [queue, setQueue] = useState<Grievance[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [runningDemo, setRunningDemo] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  const [selectedTicket, setSelectedTicket] = useState<Grievance | null>(null);
 
   const catMap = useMemo(
     () => new Map(categories.map((c) => [c.category_id, c])),
@@ -59,13 +60,18 @@ function DashboardShell() {
     }
   }, [token, loadCore]);
 
+  const handleSelectTab = (tab: AdminTab) => {
+    setActiveTicketId(null);
+    setActiveTab(tab);
+  };
+
   const handleRunDemo = async () => {
     if (!token) return;
     setRunningDemo(true);
     setBanner(null);
     try {
       const res = await api.runDemoScenarios(token);
-      setBanner(`Executed ${res.created_count} mandatory demo scenario tickets.`);
+      setBanner(`Created ${res.created_count} live demonstration cases.`);
       await loadCore();
     } catch (err) {
       setBanner(err instanceof Error ? err.message : "Demo run failed");
@@ -75,16 +81,17 @@ function DashboardShell() {
   };
 
   const handleTicketUpdated = (updated: Grievance) => {
-    setSelectedTicket((prev) =>
-      prev?.grievance_id === updated.grievance_id ? updated : prev
-    );
     setQueue((prev) =>
       prev.map((item) => (item.grievance_id === updated.grievance_id ? updated : item))
     );
   };
 
   if (authLoading) {
-    return <div className="p-8 text-sm text-slate-600">Connecting to Nivaran Command Centre API...</div>;
+    return (
+      <div className="p-8 text-sm text-slate-600">
+        Connecting to Nivaran Command Centre...
+      </div>
+    );
   }
 
   if (authError || !token) {
@@ -117,7 +124,7 @@ function DashboardShell() {
   return (
     <Layout
       activeTab={activeTab}
-      onSelectTab={setActiveTab}
+      onSelectTab={handleSelectTab}
       officerName={officerName}
       stats={stats}
       refreshing={refreshing}
@@ -126,87 +133,98 @@ function DashboardShell() {
       onRunDemo={() => void handleRunDemo()}
       onExportCsv={() => exportQueueBriefCsv(queue, catMap, deptMap)}
     >
+      <CommandAssistantBar
+        token={token}
+        activeGrievanceId={activeTicketId}
+        onOpenTicketId={(id) => setActiveTicketId(id)}
+        onNavigateTab={handleSelectTab}
+      />
+
       {banner && (
-        <div className="mb-4 px-3 py-2 rounded border border-slate-300 bg-white text-xs text-slate-700 flex items-center justify-between">
+        <div className="mb-4 px-3.5 py-2.5 rounded border border-slate-300 bg-white text-sm text-slate-700 flex items-center justify-between">
           <span>{banner}</span>
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="text-slate-400 hover:text-slate-700"
+            className="text-xs text-slate-400 hover:text-slate-700"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      {activeTab === "overview" && (
-        <CommandOverviewPage
-          queue={queue}
-          categories={categories}
-          departments={departments}
-          onSelectTicket={setSelectedTicket}
-          onNavigateTab={setActiveTab}
-        />
-      )}
-      {activeTab === "queue" && (
-        <QueuePage
-          queue={queue}
-          categories={categories}
-          departments={departments}
-          onSelectTicket={setSelectedTicket}
-        />
-      )}
-      {activeTab === "teams" && (
-        <OfficersTeamsPage
+      {activeTicketId ? (
+        <CaseDetailPage
+          grievanceId={activeTicketId}
           token={token}
-          queue={queue}
           categories={categories}
           departments={departments}
-          onSelectTicket={setSelectedTicket}
+          onBack={() => setActiveTicketId(null)}
           onTicketUpdated={handleTicketUpdated}
+          onSelectTicketId={(id) => setActiveTicketId(id)}
         />
-      )}
-      {activeTab === "duplicates" && (
-        <DuplicatesPage
-          token={token}
-          categories={categories}
-          onRefreshParent={() => void loadCore()}
-        />
-      )}
-      {activeTab === "sla" && (
-        <SlaAlertsPage
-          token={token}
-          categories={categories}
-          departments={departments}
-          onSelectTicket={setSelectedTicket}
-        />
-      )}
-      {activeTab === "map" && <HotspotMapPage token={token} />}
-      {activeTab === "history" && (
-        <HistoryDatasetPage
-          token={token}
-          categories={categories}
-          departments={departments}
-        />
-      )}
-      {activeTab === "audit" && <AuditLogsPage token={token} />}
-      {activeTab === "guide" && (
-        <CommandGuidePage
-          categoriesCount={categories.length}
-          departmentsCount={departments.length}
-          onNavigateTab={setActiveTab}
-        />
-      )}
-
-      {selectedTicket && (
-        <TicketDrawer
-          ticket={selectedTicket}
-          categories={categories}
-          departments={departments}
-          token={token}
-          onClose={() => setSelectedTicket(null)}
-          onUpdated={handleTicketUpdated}
-        />
+      ) : (
+        <>
+          {activeTab === "overview" && (
+            <CommandOverviewPage
+              queue={queue}
+              categories={categories}
+              departments={departments}
+              onSelectTicket={(g) => setActiveTicketId(g.grievance_id)}
+              onNavigateTab={handleSelectTab}
+            />
+          )}
+          {activeTab === "queue" && (
+            <QueuePage
+              queue={queue}
+              categories={categories}
+              departments={departments}
+              onSelectTicket={(g) => setActiveTicketId(g.grievance_id)}
+            />
+          )}
+          {activeTab === "teams" && (
+            <OfficersTeamsPage
+              token={token}
+              queue={queue}
+              categories={categories}
+              departments={departments}
+              onSelectTicket={(g) => setActiveTicketId(g.grievance_id)}
+              onTicketUpdated={handleTicketUpdated}
+            />
+          )}
+          {activeTab === "duplicates" && (
+            <DuplicatesPage
+              token={token}
+              categories={categories}
+              onRefreshParent={() => void loadCore()}
+              onSelectTicketId={(id) => setActiveTicketId(id)}
+            />
+          )}
+          {activeTab === "sla" && (
+            <SlaAlertsPage
+              token={token}
+              categories={categories}
+              departments={departments}
+              onSelectTicket={(g) => setActiveTicketId(g.grievance_id)}
+            />
+          )}
+          {activeTab === "map" && <HotspotMapPage token={token} />}
+          {activeTab === "history" && (
+            <HistoryDatasetPage
+              token={token}
+              categories={categories}
+              departments={departments}
+            />
+          )}
+          {activeTab === "audit" && <AuditLogsPage token={token} />}
+          {activeTab === "guide" && (
+            <CommandGuidePage
+              categoriesCount={categories.length}
+              departmentsCount={departments.length}
+              onNavigateTab={handleSelectTab}
+            />
+          )}
+        </>
       )}
     </Layout>
   );

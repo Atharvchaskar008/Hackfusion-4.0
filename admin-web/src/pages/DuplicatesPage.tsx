@@ -5,9 +5,15 @@ interface DuplicatesPageProps {
   token: string;
   categories: Category[];
   onRefreshParent: () => void;
+  onSelectTicketId: (id: string) => void;
 }
 
-export function DuplicatesPage({ token, categories, onRefreshParent }: DuplicatesPageProps) {
+export function DuplicatesPage({
+  token,
+  categories,
+  onRefreshParent,
+  onSelectTicketId,
+}: DuplicatesPageProps) {
   const [groups, setGroups] = useState<DuplicateGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -113,9 +119,11 @@ export function DuplicatesPage({ token, categories, onRefreshParent }: Duplicate
 
                 <div className="divide-y divide-slate-100 border border-slate-200 rounded">
                   {grp.tickets.map((t) => (
-                    <div
+                    <button
                       key={t.grievance_id}
-                      className="p-2.5 flex flex-wrap items-center justify-between gap-2"
+                      type="button"
+                      onClick={() => onSelectTicketId(t.grievance_id)}
+                      className="w-full text-left p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50"
                     >
                       <div>
                         <span className="font-mono font-semibold text-slate-900">
@@ -124,9 +132,9 @@ export function DuplicatesPage({ token, categories, onRefreshParent }: Duplicate
                         <span className="text-slate-700">— {t.ai_summary}</span>
                       </div>
                       <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                        {t.status} · {t.broad_location_locality}
+                        {t.status} · {t.broad_location_locality} →
                       </span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>

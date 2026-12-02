@@ -218,3 +218,15 @@ class DuplicateGroupUpdateRequest(BaseModel):
 class TTSRequest(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
     language: Literal["en", "mr", "hi"] = "en"
+
+
+class CitizenNotifyRequest(BaseModel):
+    channels: list[Literal["whatsapp", "sms", "voice_call", "email"]] = Field(
+        default_factory=lambda: ["whatsapp"]
+    )
+    custom_message: str | None = Field(default=None, max_length=600)
+
+
+class CommandAssistantRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=1500)
+    active_grievance_id: str | None = None

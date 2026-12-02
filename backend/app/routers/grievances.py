@@ -13,6 +13,7 @@ from app.config import Settings, get_settings
 from app.db import DatabaseRepository, get_repo
 from app.schemas import (
     AssignUpdateRequest,
+    CitizenNotifyRequest,
     DisputeRequest,
     GrievanceOut,
     GrievanceSubmitRequest,
@@ -31,7 +32,10 @@ from app.services.audit_service import record_audit_event
 from app.services.embedding_service import EmbeddingService
 from app.services.gemini_service import GeminiService
 from app.services.geo_service import resolve_location_with_privacy
-from app.services.notification_service import dispatch_citizen_notification
+from app.services.notification_service import (
+    dispatch_citizen_notification,
+    dispatch_custom_outreach,
+)
 
 router = APIRouter(prefix="/api/grievances", tags=["grievances"])
 
@@ -404,3 +408,42 @@ def confirm_or_dispute_resolution(
         decision_summary=f"Ticket reopened automatically after citizen dispute #{new_count}: {dispute_reason}",
     )
     return updated  # type: ignore[return-value]
+
+
+@router.post("/{grievance_id}/notify")
+def notify_citizen_custom(
+    grievance_id: str,
+    body: CitizenNotifyRequest,
+    officer: AuthenticatedUser = Depends(require_officer),
+    cfg: Settings = Depends(get_settings),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> dict:
+    """Trigger WhatsApp, Twilio SMS, Voice Call, or Email citizen status outreach."""
+    existing = repo.get_grievance(grievance_id)
+    if not existing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grievance not found")
+
+    dept = repo.get_department(existing["department_id"])
+    vault = repo.get_citizen_vault(str(existing["vault_id"])) if existing.get("vault_id") else None
+    sent = dispatch_custom_outreach(
+        repo,
+        cfg,
+        grievance_id=grievance_id,
+        status=existing["status"],
+        identity_hiding=bool(existing["identity_hiding"]),
+        department_name=dept["department_name"] if dept else existing["department_id"],
+        channels=list(body.channels),
+        custom_message=body.custom_message,
+        phone=vault.get("phone") if vault else None,
+        email=vault.get("email") if vault else None,
+    )
+    record_audit_event(
+        repo,
+        grievance_id=grievance_id,
+        actor="HUMAN_OFFICER",
+        agent_or_user_name=officer.display_name,
+        action="CITIZEN_OUTREACH_SENT",
+        policy_rule_applied="PRIVACY_SAFE_OUTREACH" if existing["identity_hiding"] else "OFFICER_OUTREACH",
+        decision_summary=f"Dispatched citizen update via {', '.join(body.channels)}.",
+    )
+    return {"grievance_id": grievance_id, "dispatched": sent}

@@ -37,12 +37,12 @@ export function CommandGuidePage({
           sensitive safety complaints lack privacy protection.
         </p>
         <p className="text-sm text-slate-700 leading-relaxed">
-          <span className="font-semibold text-slate-900">Nivaran Command Centre</span> turns that passive inbox
-          into an active district operations room. Our AI assistant listens to Marathi, Hindi, and English
-          complaints, consults 800 past Nanded cases for precedents, predicts SLA delays early, routes routine
-          repairs, and stops immediately whenever human judgment or citizen safety is required.{" "}
+          <span className="font-semibold text-slate-900">Nivaran Command Centre</span> is the
+          central district operations desk. Incoming Marathi, Hindi, and English complaints are checked
+          against 800 past Nanded cases for precedent and delay history, routine civic repairs generate
+          work-orders, and sensitive or uncertain reports stop automatically for officer decision.{" "}
           <span className="font-semibold text-slate-900">
-            You — the Command Officer — always remain the final authority.
+            Supervising officers hold final authority over assignments, resolutions, and closures.
           </span>
         </p>
       </section>

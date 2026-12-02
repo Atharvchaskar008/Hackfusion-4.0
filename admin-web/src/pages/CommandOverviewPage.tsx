@@ -84,36 +84,27 @@ export function CommandOverviewPage({
         <p className="text-sm text-slate-700 leading-relaxed">
           {queue.length === 0 ? (
             <>
-              There are currently <span className="font-semibold text-slate-900">0 active complaints</span> in
-              the live district inbox. You have{" "}
-              <span className="font-semibold">{departments.length} departments</span> and{" "}
-              <span className="font-semibold">{categories.length} policy rules</span> armed alongside{" "}
-              <span className="font-semibold">800 past Nanded cases</span>. Use{" "}
-              <span className="font-semibold">Run 3 Demo Scenarios</span> in the header or submit a live
-              grievance from the Citizen Mobile App to see triage in action.
+              District inbox currently has <span className="font-semibold text-slate-900">0 active complaints</span>.{" "}
+              {departments.length} departments, {categories.length} policy rules, and 800 past Nanded cases
+              are loaded. Use <span className="font-semibold">Run 3 Demo Scenarios</span> or submit a
+              complaint in the Citizen App to populate live triage.
             </>
           ) : (
             <>
-              Nivaran has triaged <span className="font-semibold text-slate-900">{queue.length} live citizen complaints</span>{" "}
-              across Nanded.{" "}
+              Active District Register: <span className="font-semibold text-slate-900">{queue.length} complaints recorded</span>.{" "}
               <span className="font-semibold text-amber-900">
-                {urgentTickets.length} case{urgentTickets.length === 1 ? " requires" : "s require"} your
-                human decision right now
+                {urgentTickets.length} case{urgentTickets.length === 1 ? " awaits" : "s await"} officer action
               </span>
               {sensitiveTickets.length > 0
                 ? ` (${sensitiveTickets.length} protected/sensitive report${
                     sensitiveTickets.length === 1 ? "" : "s"
-                  } locked from auto-close)`
+                  } locked for human review)`
                 : ""}
               {disputedTickets.length > 0
-                ? `, and ${disputedTickets.length} reopened by citizen dispute`
+                ? `, ${disputedTickets.length} reopened on citizen dispute`
                 : ""}
-              . Meanwhile,{" "}
-              <span className="font-semibold text-emerald-800">
-                {autoResolved.length} routine case{autoResolved.length === 1 ? " was" : "s were"} handled
-                automatically
-              </span>{" "}
-              while keeping the citizen confirm/dispute safeguard active.
+              . Routine work-orders closed automatically: {autoResolved.length} (subject to citizen
+              confirmation or dispute).
             </>
           )}
         </p>
@@ -123,60 +114,60 @@ export function CommandOverviewPage({
           <button
             type="button"
             onClick={() => onNavigateTab("queue")}
-            className="text-left p-3.5 rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-50 transition-colors"
+            className="text-left p-4 rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-50 transition-colors"
           >
-            <div className="flex items-center justify-between text-amber-900 font-semibold">
+            <div className="flex items-center justify-between text-amber-900 font-semibold text-sm">
               <span>Needs Your Review</span>
               <ShieldAlert className="w-4 h-4" />
             </div>
-            <div className="text-2xl font-bold text-slate-900 mt-1">{urgentTickets.length}</div>
-            <div className="text-[11px] text-amber-900/80 mt-0.5">
-              Sensitive, disputed, duplicate-linked, or SLA-risk cases
+            <div className="text-3xl font-bold text-slate-900 mt-1.5">{urgentTickets.length}</div>
+            <div className="text-xs text-amber-900/80 mt-1">
+              Sensitive, disputed, clustered, or delay-risk cases
             </div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab("teams")}
-            className="text-left p-3.5 rounded-lg border border-sky-200 bg-sky-50/70 hover:bg-sky-50 transition-colors"
+            className="text-left p-4 rounded-lg border border-sky-200 bg-sky-50/70 hover:bg-sky-50 transition-colors"
           >
-            <div className="flex items-center justify-between text-sky-900 font-semibold">
+            <div className="flex items-center justify-between text-sky-900 font-semibold text-sm">
               <span>Officers &amp; Teams</span>
               <Users className="w-4 h-4" />
             </div>
-            <div className="text-2xl font-bold text-slate-900 mt-1">{departments.length}</div>
-            <div className="text-[11px] text-sky-900/80 mt-0.5">
-              Departments &amp; duty officers ready for task allocation
+            <div className="text-3xl font-bold text-slate-900 mt-1.5">{departments.length}</div>
+            <div className="text-xs text-sky-900/80 mt-1">
+              Departments &amp; duty officers ready for assignment
             </div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab("duplicates")}
-            className="text-left p-3.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors"
+            className="text-left p-4 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors"
           >
-            <div className="flex items-center justify-between text-slate-800 font-semibold">
+            <div className="flex items-center justify-between text-slate-800 font-semibold text-sm">
               <span>Grouped Incidents</span>
               <CopyCheck className="w-4 h-4" />
             </div>
-            <div className="text-2xl font-bold text-slate-900 mt-1">{clusterCount}</div>
-            <div className="text-[11px] text-slate-600 mt-0.5">
-              Duplicate clusters linked with zero tickets deleted
+            <div className="text-3xl font-bold text-slate-900 mt-1.5">{clusterCount}</div>
+            <div className="text-xs text-slate-600 mt-1">
+              Related clusters linked with all ticket IDs kept
             </div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab("sla")}
-            className="text-left p-3.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50 transition-colors"
+            className="text-left p-4 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50 transition-colors"
           >
-            <div className="flex items-center justify-between text-emerald-900 font-semibold">
+            <div className="flex items-center justify-between text-emerald-900 font-semibold text-sm">
               <span>Routine Auto-Handled</span>
               <CheckCircle2 className="w-4 h-4" />
             </div>
-            <div className="text-2xl font-bold text-slate-900 mt-1">{autoResolved.length}</div>
-            <div className="text-[11px] text-emerald-900/80 mt-0.5">
-              Work-orders sent; citizens can confirm or dispute anytime
+            <div className="text-3xl font-bold text-slate-900 mt-1.5">{autoResolved.length}</div>
+            <div className="text-xs text-emerald-900/80 mt-1">
+              Work-orders sent; citizens can dispute anytime
             </div>
           </button>
         </div>

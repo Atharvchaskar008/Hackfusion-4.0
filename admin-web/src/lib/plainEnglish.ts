@@ -146,40 +146,38 @@ export function explainPolicyInPlainEnglish(g: Grievance, category?: Category): 
 
   if (reason.includes("CITIZEN_DISPUTE_REOPEN") || g.status === "Disputed") {
     return (
-      `The citizen was not satisfied with the initial resolution and disputed this case ` +
-      `(${g.dispute_count} time${g.dispute_count === 1 ? "" : "s"}). Automatic closure is now ` +
-      `permanently turned off, and a human officer must inspect and fix the issue.`
+      `Citizen rejected the earlier closure (${g.dispute_count} dispute${
+        g.dispute_count === 1 ? "" : "s"
+      }). Auto-closure is locked off; requires manual inspection and field confirmation.`
     );
   }
   if (reason.includes("MANDATORY_HUMAN_REVIEW") || g.sensitive || g.identity_hiding) {
     return (
-      `Because "${catName}" is marked as a sensitive or identity-protected issue in the official policy sheet, ` +
-      `AI is strictly prohibited from auto-closing it. Complainant identity is locked behind alias ${
-        g.anonymized_alias || "ANON"
-      }, GPS is coarsened to taluka level, and a human officer must review it.`
+      `${catName} is flagged as sensitive / identity-protected in the Category Policy Master. ` +
+      `Complainant details remain locked under alias ${g.anonymized_alias || "ANON"}, exact GPS is hidden ` +
+      `at taluka level, and closure requires a duty officer.`
     );
   }
   if (reason.includes("DUPLICATE_CLUSTER_ALERT") || g.duplicate_group_id) {
     return (
-      `Multiple similar complaints were detected in ${g.broad_location_taluka} within the 14-day window. ` +
-      `We kept every citizen's individual reference number active (no silent merging) and held auto-closure ` +
-      `so an officer can coordinate one combined field response.`
+      `Grouped with another active complaint in ${g.broad_location_taluka} within the 14-day window. ` +
+      `All citizen tracking numbers remain separate; held for coordinated officer response.`
     );
   }
   if (reason.includes("LOW_CONFIDENCE_HOLD")) {
     return (
-      `Our AI was only ${(g.confidence_score * 100).toFixed(0)}% sure about the category (below the 85% ` +
-      `safety bar), so it held this case for a human officer to verify routing.`
+      `Classification certainty was ${(g.confidence_score * 100).toFixed(0)}% (under the 85% threshold), ` +
+      `so routing is held for an officer to verify the department.`
     );
   }
   if (reason.includes("AUTO_WORKFLOW_APPROVED") || g.ai_auto_closed) {
     return (
-      `This routine civic issue ("${catName}") scored ${(g.confidence_score * 100).toFixed(0)}% confidence ` +
-      `with no sensitivity flags or duplicates, so the AI assistant automatically created a department work-order ` +
-      `and notified the citizen (who can still dispute if not fixed).`
+      `Standard civic maintenance case (${catName}) passed policy checks at ${(
+        g.confidence_score * 100
+      ).toFixed(0)}% certainty with no duplicates. Work-order sent automatically; citizen can dispute if unresolved.`
     );
   }
-  return reason || "Routed using the official Category Master policy rules.";
+  return reason || "Routed per Category Master policy settings.";
 }
 
 export function buildTicketStory(
@@ -191,36 +189,29 @@ export function buildTicketStory(
   const sub = category?.subcategory || g.category_id;
   const deptName = department?.department_name || g.department_id;
   const loc = `${g.broad_location_locality}, ${g.broad_location_taluka}`;
-  const conf = `${(g.confidence_score * 100).toFixed(0)}%`;
-  const ragCount = Array.isArray(g.retrieved_case_ids) ? g.retrieved_case_ids.length : 0;
-  const ragText = ragCount > 0 ? ` and consulted ${ragCount} similar past case${ragCount === 1 ? "" : "s"}` : "";
 
-  const who = g.identity_hiding
-    ? `An identity-protected citizen (${g.anonymized_alias || "Anonymous"})`
-    : `A citizen (${g.anonymized_alias || "Verified"})`;
+  const reporter = g.identity_hiding
+    ? `Confidential filing (${g.anonymized_alias || "ANON"})`
+    : `Filed in ${lang} (${g.anonymized_alias || "Verified"})`;
 
-  let outcome = `It was assigned to ${g.assigned_officer} (${deptName}).`;
+  let statusNote = `Assigned to ${g.assigned_officer} (${deptName}).`;
   if (g.status === "Disputed") {
-    outcome =
-      `Although initially closed, the citizen disputed the resolution` +
-      `${g.dispute_reason ? ` ("${g.dispute_reason}")` : ""}, so it automatically reopened for ${deptName} review.`;
+    statusNote =
+      `Citizen reopened the case after initial closure` +
+      `${g.dispute_reason ? `: "${g.dispute_reason}"` : "."} Pending ${deptName} review.`;
   } else if (g.sensitive || g.identity_hiding) {
-    outcome =
-      `Safety rules masked exact street location, locked personal info, blocked AI auto-close, ` +
-      `and escalated it exclusively to ${deptName} for human action.`;
+    statusNote =
+      `Identity and exact address withheld; auto-closure blocked. Held for ${deptName} duty officer.`;
   } else if (g.duplicate_group_id) {
-    outcome =
-      `It matched another nearby complaint and was linked into an incident cluster without dropping ` +
-      `any ticket ID, awaiting ${deptName} field action.`;
+    statusNote =
+      `Linked to a duplicate incident group with individual IDs preserved. Pending ${deptName} review.`;
   } else if (g.status === "Auto-Resolved") {
-    outcome =
-      `A work-order was sent to ${deptName} automatically and the citizen was notified with a confirm/dispute option.`;
+    statusNote = `Routine work-order issued to ${deptName}; awaiting citizen confirmation.`;
+  } else if (g.status === "Resolved" || g.status === "Closed") {
+    statusNote = `Updated as ${g.status} by ${deptName}.`;
   }
 
-  return (
-    `${who} submitted a ${lang}-language complaint about ${sub} in ${loc}. ` +
-    `Nivaran understood it with ${conf} confidence${ragText}. ${outcome}`
-  );
+  return `${reporter} for ${sub} at ${loc}. ${statusNote}`;
 }
 
 export interface TeamMemberDirectoryEntry {
