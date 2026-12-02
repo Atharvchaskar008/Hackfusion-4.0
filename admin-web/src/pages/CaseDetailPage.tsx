@@ -226,7 +226,7 @@ export function CaseDetailPage({
 
   if (loading) {
     return (
-      <div className="bg-white border border-slate-300 rounded-lg p-8 text-sm text-slate-600">
+      <div className="bg-white border border-blue-200 rounded-2xl p-8 text-sm text-slate-600">
         Loading complete case file for {grievanceId}...
       </div>
     );
@@ -275,7 +275,7 @@ export function CaseDetailPage({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 hover:text-emerald-800"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 hover:text-blue-800"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Active Cases</span>
@@ -325,7 +325,7 @@ export function CaseDetailPage({
         </div>
 
         {actionMsg && (
-          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-sm text-emerald-950 font-semibold">
+          <div className="p-3 rounded-xl bg-blue-50 border border-blue-300 text-sm text-blue-950 font-semibold">
             {actionMsg}
           </div>
         )}
@@ -336,7 +336,7 @@ export function CaseDetailPage({
         {/* LEFT 2/3: Complaint Record, Resolution Form, Outreach, Precedents, Audit */}
         <div className="lg:col-span-2 space-y-5">
           {/* 1. Complaint & Case Summary */}
-          <section className="bg-white border border-slate-300 rounded-lg p-5 space-y-3">
+          <section className="bg-white border border-blue-200 rounded-2xl p-5 space-y-3">
             <h2 className="text-base font-bold text-slate-900">What Happened</h2>
             <p className="text-sm text-slate-800 leading-relaxed">
               {buildTicketStory(g, cat || undefined, dept || undefined)}
@@ -388,7 +388,7 @@ export function CaseDetailPage({
           </section>
 
           {/* 2. Answer & Resolve Case */}
-          <section className="bg-white border border-slate-300 rounded-lg p-5 space-y-3">
+          <section className="bg-white border border-blue-200 rounded-2xl p-5 space-y-3">
             <h2 className="text-base font-bold text-slate-900">
               Official Answer &amp; Case Status Update
             </h2>
@@ -405,7 +405,7 @@ export function CaseDetailPage({
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
-                  className="w-full border border-slate-300 rounded px-3 py-2 text-sm bg-white"
+                  className="w-full border border-blue-200 rounded-xl px-3 py-2 text-sm bg-white"
                 >
                   {["Submitted", "In Review", "In Progress", "Resolved", "Closed", "Escalated"].map(
                     (s) => (
@@ -422,7 +422,7 @@ export function CaseDetailPage({
                   <label className="block text-xs font-medium text-slate-600 mb-1">
                     Before/After Proof Photo (Optional)
                   </label>
-                  <label className="block border border-dashed border-slate-300 rounded px-3 py-2 text-sm text-center cursor-pointer text-slate-700 hover:bg-slate-50">
+                  <label className="block border border-dashed border-blue-200 rounded-xl px-3 py-2 text-sm text-center cursor-pointer text-slate-700 hover:bg-slate-50">
                     <span>{afterImageUrl ? "After Photo Ready (Replace)" : "Upload After-Repair Photo"}</span>
                     <input
                       type="file"
@@ -440,7 +440,7 @@ export function CaseDetailPage({
               value={resolutionText}
               onChange={(e) => setResolutionText(e.target.value)}
               placeholder="Write the official department response / inspection result..."
-              className="w-full border border-slate-300 rounded px-3 py-2 text-sm bg-white"
+              className="w-full border border-blue-200 rounded-xl px-3 py-2 text-sm bg-white"
             />
 
             {g.ai_verification_assessment && (
@@ -453,7 +453,7 @@ export function CaseDetailPage({
               type="button"
               disabled={busy}
               onClick={() => void handleUpdateStatus()}
-              className="px-4 py-2 rounded bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-500 disabled:opacity-50"
+              className="px-4 py-2 rounded bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50"
             >
               Save Answer &amp; Update Case Status
             </button>
@@ -470,86 +470,90 @@ export function CaseDetailPage({
               </span>
             </div>
 
-            {g.identity_hiding && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs font-medium text-rose-950">
-                Privacy Lock Active: Because this is an identity-protected case, outgoing WhatsApp/SMS/Voice
-                messages only state the ticket ID and status—custom complaint details are withheld automatically.
+            {g.identity_hiding || g.sensitive ? (
+              <div className="p-4 rounded-xl bg-rose-50 border border-rose-300 text-xs text-rose-950 space-y-1.5">
+                <div className="font-bold">
+                  Survivor &amp; Privacy Safeguard Active: External Calls &amp; WhatsApp Disabled
+                </div>
+                <p className="leading-relaxed">
+                  For Women Safety, Child Safety, and Identity-Protected complaints, automated outbound
+                  calls, WhatsApp pushes, and SMS alerts are disabled because household members or third
+                  parties may see lock-screen previews or answer shared phones. Updates remain accessible
+                  exclusively inside the PIN/alias-protected Citizen App.
+                </p>
               </div>
-            )}
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      { id: "whatsapp", label: "WhatsApp Update", icon: MessageSquare },
+                      { id: "sms", label: "Twilio SMS", icon: Send },
+                      { id: "voice_call", label: "Autonomous Voice Call", icon: PhoneCall },
+                      { id: "email", label: "Email Update", icon: Mail },
+                    ] as const
+                  ).map(({ id, label, icon: Icon }) => {
+                    const active = selectedChannels.includes(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => toggleChannel(id)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold ${
+                          active
+                            ? "bg-blue-600 text-white border-blue-600"
+                            : "bg-white text-slate-800 border-blue-200 hover:bg-blue-50"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: "whatsapp", label: "WhatsApp Update", icon: MessageSquare },
-                  { id: "sms", label: "Twilio SMS", icon: Send },
-                  { id: "voice_call", label: "Autonomous Voice Call", icon: PhoneCall },
-                  { id: "email", label: "Email Update", icon: Mail },
-                ] as const
-              ).map(({ id, label, icon: Icon }) => {
-                const active = selectedChannels.includes(id);
-                return (
+                <input
+                  type="text"
+                  value={customOutreachMsg}
+                  onChange={(e) => setCustomOutreachMsg(e.target.value)}
+                  placeholder="Optional custom update note (e.g. Repair team arriving tomorrow at 10 AM)..."
+                  className="w-full border border-blue-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-white"
+                />
+
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
-                    key={id}
                     type="button"
-                    onClick={() => toggleChannel(id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold ${
-                      active
-                        ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-white text-slate-800 border-slate-300 hover:bg-slate-100"
-                    }`}
+                    disabled={busy || selectedChannels.length === 0}
+                    onClick={() => void handleSendOutreach()}
+                    className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50"
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{label}</span>
+                    Send Status Update ({selectedChannels.length} channel{selectedChannels.length === 1 ? "" : "s"})
                   </button>
-                );
-              })}
-            </div>
 
-            <input
-              type="text"
-              disabled={g.identity_hiding}
-              value={customOutreachMsg}
-              onChange={(e) => setCustomOutreachMsg(e.target.value)}
-              placeholder={
-                g.identity_hiding
-                  ? "Custom message disabled on protected cases to protect citizen safety"
-                  : "Optional custom update note (e.g. Repair team arriving tomorrow at 10 AM)..."
-              }
-              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-white disabled:bg-slate-100"
-            />
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handlePreviewVoiceCall()}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-blue-300 bg-blue-50 text-blue-950 text-xs font-bold hover:bg-blue-100 disabled:opacity-50"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                    <span>Hear Autonomous Call Script</span>
+                  </button>
+                </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                disabled={busy || selectedChannels.length === 0}
-                onClick={() => void handleSendOutreach()}
-                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-50"
-              >
-                Send Status Update ({selectedChannels.length} channel{selectedChannels.length === 1 ? "" : "s"})
-              </button>
-
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handlePreviewVoiceCall()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-emerald-700 bg-emerald-50 text-emerald-950 text-xs font-bold hover:bg-emerald-100 disabled:opacity-50"
-              >
-                <Volume2 className="w-4 h-4" />
-                <span>Hear Autonomous Call Script</span>
-              </button>
-            </div>
-
-            {callPreviewText && (
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-300 space-y-2">
-                <div className="text-xs font-bold text-slate-800">Spoken Call Script Preview:</div>
-                <div className="text-xs text-slate-900 leading-relaxed">&ldquo;{callPreviewText}&rdquo;</div>
-                {callPreviewUrl && <audio controls autoPlay src={callPreviewUrl} className="w-full h-9" />}
-              </div>
+                {callPreviewText && (
+                  <div className="p-3.5 rounded-xl bg-blue-50/40 border border-blue-200 space-y-2">
+                    <div className="text-xs font-bold text-slate-800">Spoken Call Script Preview:</div>
+                    <div className="text-xs text-slate-900 leading-relaxed">&ldquo;{callPreviewText}&rdquo;</div>
+                    {callPreviewUrl && <audio controls autoPlay src={callPreviewUrl} className="w-full h-9" />}
+                  </div>
+                )}
+              </>
             )}
           </section>
 
           {/* 4. Matched Past Cases from 800-Row History */}
-          <section className="bg-white border border-slate-300 rounded-lg p-5 space-y-3">
+          <section className="bg-white border border-blue-200 rounded-2xl p-5 space-y-3">
             <h2 className="text-base font-bold text-slate-900">
               Similar Past Cases from the 800-Record Dataset ({precedents.length})
             </h2>
@@ -576,7 +580,7 @@ export function CaseDetailPage({
                         <span
                           className={`px-2 py-0.5 rounded font-semibold ${
                             p.citizen_feedback === "Satisfied"
-                              ? "bg-emerald-100 text-emerald-900"
+                              ? "bg-sky-100 text-blue-900"
                               : p.citizen_feedback === "Not satisfied"
                                 ? "bg-rose-100 text-rose-900"
                                 : "bg-slate-200 text-slate-800"
@@ -598,7 +602,7 @@ export function CaseDetailPage({
                         <button
                           type="button"
                           onClick={() => setResolutionText(p.resolution_text || "")}
-                          className="px-2 py-1 rounded bg-slate-900 text-white text-[11px] shrink-0"
+                          className="px-2 py-1 rounded bg-blue-600 text-white text-[11px] shrink-0"
                         >
                           Use as Draft
                         </button>
@@ -611,7 +615,7 @@ export function CaseDetailPage({
           </section>
 
           {/* 5. Work Orders, Outreach Log & Case Timeline */}
-          <section className="bg-white border border-slate-300 rounded-lg p-5 space-y-4">
+          <section className="bg-white border border-blue-200 rounded-2xl p-5 space-y-4">
             <h2 className="text-base font-bold text-slate-900">
               Complete Activity, Work-Orders &amp; Communication Log
             </h2>
@@ -684,9 +688,9 @@ export function CaseDetailPage({
         {/* RIGHT 1/3: Team Allocation, Policy Gate, Privacy Vault, Category Benchmarks, Cluster, Trace */}
         <div className="space-y-4 text-xs">
           {/* Team Allocation */}
-          <section className="bg-white border border-slate-300 rounded-lg p-4 space-y-3">
+          <section className="bg-white border border-blue-200 rounded-2xl p-4 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <UserCheck className="w-4 h-4 text-emerald-700" />
+              <UserCheck className="w-4 h-4 text-blue-700" />
               <span>Team &amp; Officer Assignment</span>
             </h3>
             {dept && (
@@ -708,7 +712,7 @@ export function CaseDetailPage({
                   const team = teamDirectory.find((t) => t.department.department_id === newDept);
                   if (team) setOfficerSelect(team.primaryOfficer);
                 }}
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"
+                className="w-full border border-blue-200 rounded-xl px-2.5 py-1.5 bg-white"
               >
                 {departments.map((d) => (
                   <option key={d.department_id} value={d.department_id}>
@@ -720,7 +724,7 @@ export function CaseDetailPage({
               <select
                 value={officerSelect}
                 onChange={(e) => setOfficerSelect(e.target.value)}
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"
+                className="w-full border border-blue-200 rounded-xl px-2.5 py-1.5 bg-white"
               >
                 {selectedTeamOfficers.map((roleName) => (
                   <option key={roleName} value={roleName}>
@@ -734,7 +738,7 @@ export function CaseDetailPage({
                 value={customOfficer}
                 onChange={(e) => setCustomOfficer(e.target.value)}
                 placeholder="Or enter specific officer name..."
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"
+                className="w-full border border-blue-200 rounded-xl px-2.5 py-1.5 bg-white"
               />
             </div>
 
@@ -743,7 +747,7 @@ export function CaseDetailPage({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleReassign()}
-                className="w-full px-3 py-2 rounded bg-slate-900 text-white font-semibold hover:bg-slate-800 disabled:opacity-50"
+                className="w-full px-3 py-2 rounded bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-50"
               >
                 Save Officer Assignment
               </button>
@@ -759,7 +763,7 @@ export function CaseDetailPage({
           </section>
 
           {/* Policy Rule */}
-          <section className="bg-white border border-slate-300 rounded-lg p-4 space-y-2">
+          <section className="bg-white border border-blue-200 rounded-2xl p-4 space-y-2">
             <h3 className="text-sm font-bold text-slate-900">Policy Rule Applied</h3>
             <p className="text-slate-800 leading-relaxed">
               {explainPolicyInPlainEnglish(g, cat || undefined)}
@@ -780,7 +784,7 @@ export function CaseDetailPage({
 
           {/* Category Historical Benchmark */}
           {catStats && (
-            <section className="bg-white border border-slate-300 rounded-lg p-4 space-y-2">
+            <section className="bg-white border border-blue-200 rounded-2xl p-4 space-y-2">
               <h3 className="text-sm font-bold text-slate-900">
                 800-Row Benchmark ({g.category_id})
               </h3>
@@ -797,9 +801,9 @@ export function CaseDetailPage({
                     {catStats.avg_resolution_days}d
                   </div>
                 </div>
-                <div className="p-2 rounded bg-emerald-50 border border-emerald-100">
-                  <div className="text-emerald-800 text-xs">Past Satisfied</div>
-                  <div className="font-bold text-sm text-emerald-900">
+                <div className="p-2 rounded bg-blue-50 border border-blue-100">
+                  <div className="text-blue-800 text-xs">Past Satisfied</div>
+                  <div className="font-bold text-sm text-blue-900">
                     {catStats.satisfied_cases ?? "—"}
                   </div>
                 </div>
@@ -815,7 +819,7 @@ export function CaseDetailPage({
 
           {/* Duplicate Siblings */}
           {cluster && (
-            <section className="bg-white border border-slate-300 rounded-lg p-4 space-y-2">
+            <section className="bg-white border border-blue-200 rounded-2xl p-4 space-y-2">
               <h3 className="text-sm font-bold text-slate-900">
                 Linked Duplicate Reports ({cluster.tickets.length})
               </h3>
@@ -828,7 +832,7 @@ export function CaseDetailPage({
                     onClick={() => onSelectTicketId(t.grievance_id)}
                     className={`w-full text-left p-2 rounded border ${
                       t.grievance_id === g.grievance_id
-                        ? "border-emerald-400 bg-emerald-50"
+                        ? "border-blue-400 bg-blue-50"
                         : "border-slate-300 bg-slate-50 hover:bg-slate-100"
                     }`}
                   >
@@ -841,7 +845,7 @@ export function CaseDetailPage({
           )}
 
           {/* Privacy & Langfuse Proof */}
-          <section className="bg-white border border-slate-300 rounded-lg p-4 space-y-2">
+          <section className="bg-white border border-blue-200 rounded-2xl p-4 space-y-2">
             <h3 className="text-sm font-bold text-slate-900">Observability Trace &amp; Vault</h3>
             <div className="text-slate-600">
               Vault Alias: <span className="font-mono font-semibold">{vault.anonymized_alias}</span>
@@ -851,7 +855,7 @@ export function CaseDetailPage({
                 href={g.langfuse_trace_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold hover:underline"
+                className="inline-flex items-center gap-1.5 text-blue-700 font-semibold hover:underline"
               >
                 <span>Open Public Langfuse Trace</span>
                 <ExternalLink className="w-3.5 h-3.5" />

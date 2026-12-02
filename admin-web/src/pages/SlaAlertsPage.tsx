@@ -83,7 +83,7 @@ export function SlaAlertsPage({
 
   return (
     <div className="space-y-6 text-xs">
-      <div className="p-4 bg-white border border-slate-300 rounded-lg space-y-1 text-slate-700">
+      <div className="p-4 bg-white border border-blue-200 rounded-2xl space-y-1 text-slate-700">
         <div className="font-bold text-sm text-slate-900">
           Proactive Delay Watchdog, Department Work-Orders &amp; Citizen Updates
         </div>
@@ -100,11 +100,11 @@ export function SlaAlertsPage({
           Cases Likely to Miss Deadline or Escalated ({alerts.length})
         </h2>
         {alerts.length === 0 ? (
-          <div className="p-4 bg-white border border-slate-300 rounded-lg text-slate-700">
+          <div className="p-4 bg-white border border-blue-200 rounded-2xl text-slate-700">
             No active delay warnings right now.
           </div>
         ) : (
-          <div className="bg-white border border-slate-300 rounded-lg divide-y divide-slate-200">
+          <div className="bg-white border border-blue-200 rounded-2xl divide-y divide-slate-200">
             {alerts.map((g) => {
               const cat = catMap.get(g.category_id);
               const dept = deptMap.get(g.department_id);
@@ -133,7 +133,7 @@ export function SlaAlertsPage({
                     <button
                       type="button"
                       onClick={() => onSelectTicket(g)}
-                      className="px-3 py-1.5 rounded bg-slate-900 text-white font-medium"
+                      className="px-3 py-1.5 rounded bg-blue-600 text-white font-medium"
                     >
                       Open Case →
                     </button>
@@ -154,7 +154,7 @@ export function SlaAlertsPage({
           {topRiskCategories.map(([catId, s]) => {
             const cat = catMap.get(catId);
             return (
-              <div key={catId} className="bg-white border border-slate-300 rounded-lg p-3 space-y-1">
+              <div key={catId} className="bg-white border border-blue-200 rounded-2xl p-3 space-y-1">
                 <div className="font-bold text-slate-900">
                   {cat?.subcategory || catId}
                 </div>
@@ -181,7 +181,7 @@ export function SlaAlertsPage({
           <h2 className="text-sm font-bold text-slate-900">
             Department Work-Order Webhook Dispatches ({workOrders.length})
           </h2>
-          <div className="bg-white border border-slate-300 rounded-lg divide-y divide-slate-200 max-h-64 overflow-y-auto">
+          <div className="bg-white border border-blue-200 rounded-2xl divide-y divide-slate-200 max-h-64 overflow-y-auto">
             {workOrders.length === 0 ? (
               <div className="p-4 text-slate-700">No work-orders dispatched yet.</div>
             ) : (
@@ -197,7 +197,7 @@ export function SlaAlertsPage({
                         {w.grievance_id} → {w.mock_webhook_id} · Created by {w.created_by}
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">
+                    <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">
                       {w.dispatch_status}
                     </span>
                   </div>
@@ -211,7 +211,7 @@ export function SlaAlertsPage({
           <h2 className="text-sm font-bold text-slate-900">
             Citizen WhatsApp / Outbox Updates ({notifications.length})
           </h2>
-          <div className="bg-white border border-slate-300 rounded-lg divide-y divide-slate-200 max-h-64 overflow-y-auto">
+          <div className="bg-white border border-blue-200 rounded-2xl divide-y divide-slate-200 max-h-64 overflow-y-auto">
             {notifications.length === 0 ? (
               <div className="p-4 text-slate-700">No notifications sent yet.</div>
             ) : (

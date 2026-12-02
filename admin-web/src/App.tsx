@@ -187,6 +187,8 @@ function DashboardShell() {
             <CommandAssistantPage
               token={token}
               queue={queue}
+              categories={categories}
+              departments={departments}
               onOpenTicketId={(id) => setActiveTicketId(id)}
               onNavigateTab={handleSelectTab}
             />

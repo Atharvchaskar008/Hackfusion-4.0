@@ -56,6 +56,20 @@ def dispatch_citizen_notification(
     )
     created: list[dict] = []
 
+    if identity_hiding:
+        # Policy safeguard: never push external WhatsApp pings on protected/sensitive complaints
+        # because household members or third parties may inspect lock screens or shared phones.
+        created.append(
+            repo.create_notification(
+                grievance_id=grievance_id,
+                channel="PUSH",
+                recipient_masked="protected-in-app",
+                message_body=body,
+                status="WITHHELD_SAFETY_LOCK",
+            )
+        )
+        return created
+
     if not phone and not email:
         created.append(
             repo.create_notification(
@@ -204,6 +218,29 @@ def dispatch_custom_outreach(
     )
 
     created: list[dict] = []
+    if identity_hiding:
+        safety_note = (
+            f"Safety Policy Lock ({grievance_id}): External WhatsApp, SMS, and automated voice calls "
+            "are withheld on Women Safety, Child Safety, and Identity-Protected reports to prevent exposure "
+            "on shared phones. Citizen status remains visible privately inside the Nivaran app."
+        )
+        for ch in dict.fromkeys(channels):
+            channel_code = (
+                "WHATSAPP_DEMO"
+                if ch == "whatsapp"
+                else ("EMAIL_DEMO" if ch == "email" else "PUSH")
+            )
+            created.append(
+                repo.create_notification(
+                    grievance_id=grievance_id,
+                    channel=channel_code,
+                    recipient_masked="protected-in-app",
+                    message_body=safety_note,
+                    status="WITHHELD_SAFETY_LOCK",
+                )
+            )
+        return created
+
     for ch in dict.fromkeys(channels):
         if ch == "whatsapp":
             if not phone:

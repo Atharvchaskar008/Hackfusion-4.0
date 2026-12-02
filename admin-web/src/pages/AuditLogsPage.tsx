@@ -34,7 +34,7 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="p-4 bg-white border border-slate-300 rounded-lg space-y-1 text-slate-700">
+      <div className="p-4 bg-white border border-blue-200 rounded-2xl space-y-1 text-slate-700">
         <div className="font-bold text-base text-slate-900">
           Verified Action Ledger (Officer &amp; Automated Decisions)
         </div>
@@ -44,10 +44,10 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
         </p>
       </div>
 
-      <div className="bg-white border border-slate-300 rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-blue-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {chainValid ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-50 text-blue-800 font-semibold">
               <CheckCircle2 className="w-4 h-4" />
               Ledger Integrity Verified (Untampered)
             </span>
@@ -65,18 +65,18 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
           value={filterId}
           onChange={(e) => setFilterId(e.target.value)}
           placeholder="Filter by ticket ID (e.g. GRV-2026-0001)"
-          className="border border-slate-300 rounded px-2.5 py-1.5 w-64 bg-white"
+          className="border border-blue-200 rounded-xl px-2.5 py-1.5 w-64 bg-white"
         />
       </div>
 
       {loading ? (
         <div className="text-slate-700">Loading audit history...</div>
       ) : logs.length === 0 ? (
-        <div className="p-8 bg-white border border-slate-300 rounded-lg text-center text-slate-700">
+        <div className="p-8 bg-white border border-blue-200 rounded-2xl text-center text-slate-700">
           No audit entries logged yet.
         </div>
       ) : (
-        <div className="bg-white border border-slate-300 rounded-lg overflow-x-auto">
+        <div className="bg-white border border-blue-200 rounded-2xl overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-300 bg-slate-50 text-slate-600 uppercase text-[11px]">
@@ -104,7 +104,7 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
                         entry.actor === "AI_SYSTEM"
                           ? "bg-indigo-100 text-indigo-800"
                           : entry.actor === "HUMAN_OFFICER"
-                            ? "bg-emerald-100 text-emerald-800"
+                            ? "bg-sky-100 text-blue-800"
                             : "bg-purple-100 text-purple-800"
                       }`}
                     >

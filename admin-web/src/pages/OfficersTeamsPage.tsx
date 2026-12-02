@@ -89,10 +89,10 @@ export function OfficersTeamsPage({
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="bg-white border border-slate-300 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-blue-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Users className="w-4 h-4 text-emerald-700" />
+            <Users className="w-4 h-4 text-blue-700" />
             <span>Department Personnel &amp; Task Allocation Directory ({departments.length} Teams)</span>
           </h1>
           <p className="text-sm text-slate-600 mt-0.5">
@@ -108,13 +108,13 @@ export function OfficersTeamsPage({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search department, officer, or issue..."
-            className="border border-slate-300 rounded pl-8 pr-3 py-1.5 w-72 bg-white"
+            className="border border-blue-200 rounded-xl pl-8 pr-3 py-1.5 w-72 bg-white"
           />
         </div>
       </div>
 
       {feedback && (
-        <div className="p-3 rounded border border-emerald-300 bg-emerald-50 text-emerald-900 font-medium">
+        <div className="p-3 rounded border border-blue-300 bg-blue-50 text-blue-900 font-medium">
           {feedback}
         </div>
       )}
@@ -128,7 +128,7 @@ export function OfficersTeamsPage({
           return (
             <div
               key={d.department_id}
-              className="bg-white border border-slate-300 rounded-lg p-4 space-y-3 flex flex-col justify-between"
+              className="bg-white border border-blue-200 rounded-2xl p-4 space-y-3 flex flex-col justify-between"
             >
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
@@ -161,7 +161,7 @@ export function OfficersTeamsPage({
 
                 <div className="p-2.5 rounded bg-slate-50 border border-slate-300 space-y-1">
                   <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-                    <UserCheck className="w-3.5 h-3.5 text-emerald-700" />
+                    <UserCheck className="w-3.5 h-3.5 text-blue-700" />
                     <span>Primary Duty Desk: {primaryOfficer}</span>
                   </div>
                   <div className="text-[11px] text-slate-600 flex flex-wrap items-center gap-3">
@@ -226,7 +226,7 @@ export function OfficersTeamsPage({
                     type="button"
                     disabled={activeAssignableTickets.length === 0}
                     onClick={() => openAllocationForm(d.department_id, suggestedOfficers)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-900 text-white font-medium hover:bg-slate-800 disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-40"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>
@@ -236,14 +236,14 @@ export function OfficersTeamsPage({
                     </span>
                   </button>
                 ) : (
-                  <div className="p-3 rounded bg-emerald-50/70 border border-emerald-300 space-y-2">
+                  <div className="p-3 rounded bg-blue-50/70 border border-blue-300 space-y-2">
                     <div className="font-semibold text-slate-900">
                       Assign Case to {d.department_name}
                     </div>
                     <select
                       value={selectedTicketId}
                       onChange={(e) => setSelectedTicketId(e.target.value)}
-                      className="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"
+                      className="w-full border border-blue-200 rounded-xl px-2 py-1.5 bg-white"
                     >
                       {activeAssignableTickets.map((t) => (
                         <option key={t.grievance_id} value={t.grievance_id}>
@@ -256,7 +256,7 @@ export function OfficersTeamsPage({
                       <select
                         value={selectedOfficerName}
                         onChange={(e) => setSelectedOfficerName(e.target.value)}
-                        className="border border-slate-300 rounded px-2 py-1.5 bg-white"
+                        className="border border-blue-200 rounded-xl px-2 py-1.5 bg-white"
                       >
                         {suggestedOfficers.map((roleName) => (
                           <option key={roleName} value={roleName}>
@@ -269,7 +269,7 @@ export function OfficersTeamsPage({
                         value={customOfficerName}
                         onChange={(e) => setCustomOfficerName(e.target.value)}
                         placeholder="Or type specific officer name..."
-                        className="border border-slate-300 rounded px-2 py-1.5 bg-white"
+                        className="border border-blue-200 rounded-xl px-2 py-1.5 bg-white"
                       />
                     </div>
 
@@ -278,7 +278,7 @@ export function OfficersTeamsPage({
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
                       placeholder="Instruction or reason for officer..."
-                      className="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"
+                      className="w-full border border-blue-200 rounded-xl px-2 py-1.5 bg-white"
                     />
 
                     <div className="flex items-center gap-2">
@@ -286,7 +286,7 @@ export function OfficersTeamsPage({
                         type="button"
                         disabled={busy}
                         onClick={() => void submitAllocation(d.department_id)}
-                        className="px-3 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-500 disabled:opacity-50"
+                        className="px-3 py-1.5 rounded bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-50"
                       >
                         {busy ? "Allocating..." : "Confirm & Log Assignment"}
                       </button>

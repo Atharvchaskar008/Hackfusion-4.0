@@ -73,6 +73,32 @@ def _deterministic_answer(
             "mode": "deterministic",
         }
 
+    if any(w in q for w in ("auto", "autoclosed", "auto-closed", "auto closed", "closed by agent", "agent closed")):
+        brief = (analytics or {}).get("auto_closed_brief", {})
+        live_auto = brief.get("live_cases", [])
+        if live_auto:
+            lines = "; ".join(
+                f"{c['grievance_id']} ({c['subcategory']} in {c['taluka']} — {c['policy_gate_reason']})"
+                for c in live_auto[:5]
+            )
+            msg = (
+                f"{len(live_auto)} active case(s) were automatically routed/auto-closed by AI_SYSTEM: {lines}. "
+                f"Across the 800-record dataset, {brief.get('historical_count', 93)} routine non-sensitive cases were auto-resolved. "
+                + str(brief.get("guardrails_summary", ""))
+            )
+        else:
+            msg = (
+                f"0 active cases are currently auto-closed in the live queue, and {brief.get('historical_count', 93)} routine "
+                f"cases were auto-closed across the 800 historical records. "
+                + str(brief.get("guardrails_summary", ""))
+            )
+        return {
+            "answer": msg,
+            "referenced_grievance_ids": [c["grievance_id"] for c in live_auto[:5]],
+            "suggested_tab": "overview",
+            "mode": "deterministic",
+        }
+
     if any(w in q for w in ("team", "who", "officer", "assign", "allocate", "department", "workload")):
         counts = Counter(g["department_id"] for g in live if g["status"] not in {"Closed", "Resolved", "Auto-Resolved"})
         top_depts = [
@@ -300,6 +326,7 @@ def answer_command_query(
         "department_focus_ranking": analytics.get("departments", [])[:8],
         "taluka_area_focus_ranking": analytics.get("talukas", [])[:8],
         "focus_highlights": analytics.get("focus_highlights"),
+        "auto_closed_brief": analytics.get("auto_closed_brief"),
         "keyword_matched_historical_cases": [
             {
                 "grievance_id": h["grievance_id"],

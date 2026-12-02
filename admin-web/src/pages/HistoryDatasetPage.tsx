@@ -63,10 +63,10 @@ export function HistoryDatasetPage({
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="bg-white border border-slate-300 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-blue-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Database className="w-4 h-4 text-emerald-700" />
+            <Database className="w-4 h-4 text-blue-700" />
             <span>District Case Archive &amp; Policy Rules</span>
           </h1>
           <p className="text-slate-600 mt-0.5 text-sm">
@@ -80,7 +80,7 @@ export function HistoryDatasetPage({
             type="button"
             onClick={() => setSubTab("history")}
             className={`px-3 py-1.5 font-semibold ${
-              subTab === "history" ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"
+              subTab === "history" ? "bg-blue-600 text-white" : "text-slate-700 hover:bg-slate-100"
             }`}
           >
             800 Past District Cases
@@ -89,7 +89,7 @@ export function HistoryDatasetPage({
             type="button"
             onClick={() => setSubTab("policies")}
             className={`px-3 py-1.5 font-semibold ${
-              subTab === "policies" ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"
+              subTab === "policies" ? "bg-blue-600 text-white" : "text-slate-700 hover:bg-slate-100"
             }`}
           >
             30 Category Policy Rules
@@ -99,7 +99,7 @@ export function HistoryDatasetPage({
 
       {subTab === "history" ? (
         <div className="space-y-3">
-          <div className="bg-white border border-slate-300 rounded p-3 flex flex-wrap items-center gap-2.5">
+          <div className="bg-white border border-blue-200 rounded-xl p-3 flex flex-wrap items-center gap-2.5">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-600 absolute left-2.5 top-2" />
               <input
@@ -107,14 +107,14 @@ export function HistoryDatasetPage({
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
                 placeholder="Search past complaint text..."
-                className="border border-slate-300 rounded pl-8 pr-2.5 py-1.5 w-60 bg-white"
+                className="border border-blue-200 rounded-xl pl-8 pr-2.5 py-1.5 w-60 bg-white"
               />
             </div>
 
             <select
               value={catFilter}
               onChange={(e) => setCatFilter(e.target.value)}
-              className="border border-slate-300 rounded px-2.5 py-1.5 bg-white"
+              className="border border-blue-200 rounded-xl px-2.5 py-1.5 bg-white"
             >
               <option value="">All 30 Issue Categories</option>
               {categories.map((c) => (
@@ -127,7 +127,7 @@ export function HistoryDatasetPage({
             <select
               value={talukaFilter}
               onChange={(e) => setTalukaFilter(e.target.value)}
-              className="border border-slate-300 rounded px-2.5 py-1.5 bg-white"
+              className="border border-blue-200 rounded-xl px-2.5 py-1.5 bg-white"
             >
               <option value="">All 16 Nanded Talukas</option>
               {talukas.map((t) => (
@@ -145,7 +145,7 @@ export function HistoryDatasetPage({
           {loading ? (
             <div className="p-6 text-slate-700">Querying 800-case archive in Supabase...</div>
           ) : (
-            <div className="bg-white border border-slate-300 rounded overflow-x-auto">
+            <div className="bg-white border border-blue-200 rounded-xl overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-300 bg-slate-50 text-slate-600 uppercase text-[11px]">
@@ -195,7 +195,7 @@ export function HistoryDatasetPage({
           )}
         </div>
       ) : (
-        <div className="bg-white border border-slate-300 rounded overflow-x-auto">
+        <div className="bg-white border border-blue-200 rounded-xl overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-300 bg-slate-50 text-slate-600 uppercase text-[11px]">
@@ -238,7 +238,7 @@ export function HistoryDatasetPage({
                       <span
                         className={`px-1.5 py-0.5 rounded font-semibold text-xs ${
                           c.auto_resolution_allowed
-                            ? "bg-emerald-100 text-emerald-900"
+                            ? "bg-sky-100 text-blue-900"
                             : "bg-amber-100 text-amber-900"
                         }`}
                       >

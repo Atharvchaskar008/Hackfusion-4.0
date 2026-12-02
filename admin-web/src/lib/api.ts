@@ -226,6 +226,40 @@ export interface CategoryAnalytics {
   avg_resolution_days: number;
 }
 
+export interface AutoClosedBrief {
+  live_count: number;
+  live_cases: Array<{
+    grievance_id: string;
+    category_id: string;
+    subcategory: string;
+    department_name: string;
+    taluka: string;
+    locality: string;
+    status: string;
+    confidence_score: number;
+    sla_days: number;
+    policy_gate_reason: string;
+    ai_summary: string;
+    resolution_text: string;
+    reasons: string[];
+  }>;
+  historical_count: number;
+  historical_top_categories: Array<{
+    category_id: string;
+    subcategory: string;
+    count: number;
+  }>;
+  historical_samples: Array<{
+    grievance_id: string;
+    category_id: string;
+    subcategory: string;
+    taluka: string;
+    resolution_text: string;
+    citizen_feedback: string;
+  }>;
+  guardrails_summary: string;
+}
+
 export interface CommandAnalytics {
   summary: {
     live_total: number;
@@ -256,6 +290,7 @@ export interface CommandAnalytics {
   departments: DepartmentAnalytics[];
   talukas: TalukaAnalytics[];
   categories: CategoryAnalytics[];
+  auto_closed_brief: AutoClosedBrief;
 }
 
 export interface DuplicateGroup {

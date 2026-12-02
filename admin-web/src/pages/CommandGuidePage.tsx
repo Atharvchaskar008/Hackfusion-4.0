@@ -23,8 +23,8 @@ export function CommandGuidePage({
   return (
     <div className="space-y-6 text-xs max-w-5xl">
       {/* Header Intro */}
-      <section className="bg-white border border-slate-300 rounded-lg p-6 space-y-3">
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold text-[11px]">
+      <section className="bg-white border border-blue-200 rounded-2xl p-6 space-y-3">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-50 text-blue-800 font-semibold text-[11px]">
           <BookOpen className="w-3.5 h-3.5" />
           <span>Command Centre Manual &amp; Governing Principles</span>
         </div>
@@ -48,7 +48,7 @@ export function CommandGuidePage({
       </section>
 
       {/* How to Operate Step by Step */}
-      <section className="bg-white border border-slate-300 rounded-lg p-6 space-y-4">
+      <section className="bg-white border border-blue-200 rounded-2xl p-6 space-y-4">
         <h2 className="text-base font-bold text-slate-900">
           How to Operate This Command Centre (5 Simple Steps)
         </h2>
@@ -84,7 +84,7 @@ export function CommandGuidePage({
               key={item.step}
               type="button"
               onClick={() => onNavigateTab(item.tab)}
-              className="text-left p-3.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-emerald-50/50 hover:border-emerald-300 transition-colors space-y-1.5"
+              className="text-left p-3.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-blue-50/50 hover:border-blue-300 transition-colors space-y-1.5"
             >
               <div className="font-bold text-slate-900">{item.step} →</div>
               <p className="text-[11px] text-slate-600 leading-relaxed">{item.desc}</p>
@@ -94,7 +94,7 @@ export function CommandGuidePage({
       </section>
 
       {/* 6 Core Governing Principles */}
-      <section className="bg-white border border-slate-300 rounded-lg p-6 space-y-4">
+      <section className="bg-white border border-blue-200 rounded-2xl p-6 space-y-4">
         <h2 className="text-base font-bold text-slate-900">
           Key Principles &amp; Hard Guardrails Nivaran Operates Upon
         </h2>
@@ -135,8 +135,8 @@ export function CommandGuidePage({
             </p>
           </div>
 
-          <div className="p-4 rounded-lg border border-emerald-300 bg-emerald-50/60 space-y-1.5">
-            <div className="font-bold text-emerald-900 flex items-center gap-2">
+          <div className="p-4 rounded-lg border border-blue-300 bg-blue-50/60 space-y-1.5">
+            <div className="font-bold text-blue-900 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4" />
               <span>4. Citizen Confirmation &amp; Dispute Final Say</span>
             </div>
@@ -174,7 +174,7 @@ export function CommandGuidePage({
       </section>
 
       {/* Dataset Relationship */}
-      <section className="bg-white border border-slate-300 rounded-lg p-6 space-y-3">
+      <section className="bg-white border border-blue-200 rounded-2xl p-6 space-y-3">
         <h2 className="text-base font-bold text-slate-900">
           How the Official Nanded Datasets Power Every Screen
         </h2>
@@ -216,7 +216,7 @@ export function CommandGuidePage({
           <button
             type="button"
             onClick={() => onNavigateTab("history")}
-            className="px-3.5 py-2 rounded bg-slate-900 text-white font-medium hover:bg-slate-800"
+            className="px-3.5 py-2 rounded bg-blue-600 text-white font-medium hover:bg-blue-700"
           >
             Inspect All 800 Historical Cases &amp; 30 Category Rules Live →
           </button>

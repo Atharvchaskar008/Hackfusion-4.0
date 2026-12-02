@@ -44,12 +44,12 @@ export function formatStatusBadge(status: string): {
     case "Auto-Resolved":
       return {
         label: "Auto-Resolved (Routine)",
-        className: "bg-emerald-100 text-emerald-900 border-emerald-300",
+        className: "bg-sky-100 text-blue-900 border-blue-300",
       };
     case "Resolved":
       return {
         label: "Marked Fixed by Officer",
-        className: "bg-emerald-100 text-emerald-900 border-emerald-300",
+        className: "bg-sky-100 text-blue-900 border-blue-300",
       };
     case "Closed":
       return {
@@ -136,7 +136,7 @@ export function formatSlaPlain(g: Grievance): {
   return {
     headline: "On Track",
     detail: `${timeText} · Low delay risk (${riskPct})`,
-    toneClass: "bg-emerald-50 text-emerald-800 border border-emerald-200",
+    toneClass: "bg-blue-50 text-blue-800 border border-blue-200",
   };
 }
 

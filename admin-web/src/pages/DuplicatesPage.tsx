@@ -53,7 +53,7 @@ export function DuplicatesPage({
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="p-4 bg-white border border-slate-300 rounded-lg space-y-1 text-slate-700">
+      <div className="p-4 bg-white border border-blue-200 rounded-2xl space-y-1 text-slate-700">
         <div className="font-bold text-sm text-slate-900">
           Grouped Duplicate Incidents (Zero Silent Drops)
         </div>
@@ -67,7 +67,7 @@ export function DuplicatesPage({
       </div>
 
       {groups.length === 0 ? (
-        <div className="p-8 bg-white border border-slate-300 rounded-lg text-center text-slate-700">
+        <div className="p-8 bg-white border border-blue-200 rounded-2xl text-center text-slate-700">
           No duplicate clusters suggested yet. Click{" "}
           <span className="font-semibold text-slate-800">Run 3 Demo Scenarios</span> or submit two
           similar complaints in the same area.
@@ -77,7 +77,7 @@ export function DuplicatesPage({
           {groups.map((grp) => {
             const cat = catMap.get(grp.category_id);
             return (
-              <div key={grp.group_id} className="bg-white border border-slate-300 rounded-lg p-4 space-y-3">
+              <div key={grp.group_id} className="bg-white border border-blue-200 rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="text-sm font-bold text-slate-900">{grp.title}</div>
@@ -85,7 +85,7 @@ export function DuplicatesPage({
                       Issue: <span className="font-semibold">{cat?.subcategory || grp.category_id}</span>{" "}
                       ({grp.category_id}) · {grp.broad_location_locality || "Area"},{" "}
                       {grp.broad_location_taluka} Taluka ·{" "}
-                      <span className="font-semibold text-emerald-800">
+                      <span className="font-semibold text-blue-800">
                         {grp.tickets.length} individual citizen tickets preserved
                       </span>
                     </div>
@@ -102,7 +102,7 @@ export function DuplicatesPage({
                       type="button"
                       disabled={busyId === grp.group_id}
                       onClick={() => void handleDecision(grp.group_id, "CONFIRMED")}
-                      className="px-2.5 py-1 rounded bg-emerald-600 text-white font-medium hover:bg-emerald-500 disabled:opacity-50"
+                      className="px-2.5 py-1 rounded bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-50"
                     >
                       Confirm Same Incident
                     </button>

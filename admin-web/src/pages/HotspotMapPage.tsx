@@ -33,14 +33,14 @@ export function HotspotMapPage({ token }: HotspotMapPageProps) {
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="p-4 bg-white border border-slate-300 rounded-lg text-sm text-slate-700">
+      <div className="p-4 bg-white border border-blue-200 rounded-2xl text-sm text-slate-700">
         <span className="font-semibold text-slate-900">Nanded District Complaint Map (16 Talukas):</span>{" "}
         Sensitive and identity-protected reports are grouped at the taluka level only. Street-level markers
         are displayed strictly for public infrastructure and civic works issues.
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 bg-white border border-slate-300 rounded overflow-hidden h-[460px]">
+        <div className="lg:col-span-2 bg-white border border-blue-200 rounded-xl overflow-hidden h-[460px]">
           <MapContainer
             center={[19.1383, 77.45]}
             zoom={9}
@@ -61,8 +61,8 @@ export function HotspotMapPage({ token }: HotspotMapPageProps) {
                   center={[t.lat, t.lng]}
                   radius={radius}
                   pathOptions={{
-                    color: hasAlert ? "#e11d48" : "#059669",
-                    fillColor: hasAlert ? "#fb7185" : "#34d399",
+                    color: hasAlert ? "#e11d48" : "#2563eb",
+                    fillColor: hasAlert ? "#fb7185" : "#60a5fa",
                     fillOpacity: 0.45,
                   }}
                 >
@@ -106,7 +106,7 @@ export function HotspotMapPage({ token }: HotspotMapPageProps) {
           </MapContainer>
         </div>
 
-        <div className="bg-white border border-slate-300 rounded p-3 overflow-y-auto max-h-[460px]">
+        <div className="bg-white border border-blue-200 rounded-xl p-3 overflow-y-auto max-h-[460px]">
           <h3 className="font-semibold text-slate-900 mb-2">Nanded 16-Taluka Breakdown</h3>
           <div className="divide-y divide-slate-200">
             {talukas.map((t) => (

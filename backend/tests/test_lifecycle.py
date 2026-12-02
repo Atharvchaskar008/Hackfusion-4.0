@@ -231,6 +231,7 @@ def test_full_dossier_custom_outreach_and_command_assistant(
     )
     assert sens_notify.status_code == 200
     for item in sens_notify.json()["dispatched"]:
+        assert item["status"] == "WITHHELD_SAFETY_LOCK"
         assert "harassment" not in item["message_body"].lower()
         assert "leak attempt" not in item["message_body"].lower()
 
@@ -242,6 +243,7 @@ def test_full_dossier_custom_outreach_and_command_assistant(
     assert len(a_data["departments"]) == 20
     assert len(a_data["talukas"]) == 16
     assert a_data["focus_highlights"]["top_department_name"]
+    assert a_data["auto_closed_brief"]["historical_count"] == 93
 
     # Command Centre conversational multi-turn assistant
     assist = client.post(

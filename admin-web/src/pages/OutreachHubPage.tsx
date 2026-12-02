@@ -165,10 +165,16 @@ export function OutreachHubPage({
 
   const handleBulkOverdueReminder = async () => {
     const targets = queue
-      .filter((g) => g.sla_alert_status !== "NONE" && g.status !== "Closed")
+      .filter(
+        (g) =>
+          g.sla_alert_status !== "NONE" &&
+          g.status !== "Closed" &&
+          !g.sensitive &&
+          !g.identity_hiding
+      )
       .slice(0, 8);
     if (targets.length === 0) {
-      setBanner("No overdue or SLA-risk open cases need bulk reminders right now.");
+      setBanner("No non-sensitive overdue open cases need external reminders right now.");
       return;
     }
     setBulkBusy(true);
@@ -181,7 +187,9 @@ export function OutreachHubPage({
         });
         sent += 1;
       }
-      setBanner(`Dispatched WhatsApp & Twilio SMS SLA updates across ${sent} overdue/at-risk cases.`);
+      setBanner(
+        `Dispatched WhatsApp & Twilio SMS updates to ${sent} routine SLA-risk cases (sensitive/Women Safety cases skipped safely).`
+      );
       await loadOutreachStatus();
     } catch (err) {
       setBanner(err instanceof Error ? err.message : "Bulk reminder encountered an error");
@@ -191,14 +199,15 @@ export function OutreachHubPage({
   };
 
   const selectedTicket = queue.find((g) => g.grievance_id === selectedId) || null;
+  const isProtected = Boolean(voicePreview?.protected_mode);
 
   return (
     <div className="space-y-5 text-sm text-slate-900">
       {/* Header & Channel Readiness Strip */}
-      <section className="bg-white border border-slate-300 rounded-2xl p-5 shadow-sm space-y-4">
+      <section className="bg-white border border-blue-200 rounded-2xl p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1 max-w-3xl">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-800">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-blue-700">
               <PhoneCall className="w-4 h-4" />
               <span>Citizen Outreach &amp; Autonomous Calling Desk</span>
             </div>
@@ -206,9 +215,12 @@ export function OutreachHubPage({
               WhatsApp, Twilio SMS &amp; Interactive Calling Agent
             </h1>
             <p className="text-sm text-slate-700 leading-relaxed">
-              Automatically call citizens with spoken ticket updates, department desk info, resolution
-              progress, and interactive keypad confirmation (Press 1 to confirm, Press 2 to reopen), or send
-              WhatsApp and SMS updates. Identity-protected cases withhold details automatically.
+              Automatically call citizens with spoken ticket updates and keypad confirmation (Press 1
+              to confirm, Press 2 to reopen), or send WhatsApp/SMS notices.{" "}
+              <span className="font-semibold text-blue-950">
+                Women Safety &amp; identity-protected cases block external phone calls and WhatsApp
+                automatically to prevent shared-phone exposure.
+              </span>
             </p>
           </div>
 
@@ -216,9 +228,9 @@ export function OutreachHubPage({
             type="button"
             disabled={bulkBusy}
             onClick={() => void handleBulkOverdueReminder()}
-            className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold disabled:opacity-50 shrink-0"
+            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold disabled:opacity-50 shrink-0"
           >
-            {bulkBusy ? "Sending Reminders..." : "Remind All Overdue Cases (WhatsApp + SMS)"}
+            {bulkBusy ? "Sending Reminders..." : "Remind Routine Overdue Cases"}
           </button>
         </div>
 
@@ -228,11 +240,11 @@ export function OutreachHubPage({
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold ${
                 statusData.whatsapp_configured
-                  ? "bg-emerald-50 border-emerald-300 text-emerald-900"
-                  : "bg-slate-100 border-slate-300 text-slate-800"
+                  ? "bg-blue-50 border-blue-300 text-blue-950"
+                  : "bg-slate-50 border-slate-300 text-slate-800"
               }`}
             >
-              <MessageSquare className="w-3.5 h-3.5" />
+              <MessageSquare className="w-3.5 h-3.5 text-blue-700" />
               WhatsApp Cloud API:{" "}
               {statusData.whatsapp_configured ? "Live Keys Connected" : "Outbox Simulation Mode"}
             </span>
@@ -240,11 +252,11 @@ export function OutreachHubPage({
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold ${
                 statusData.twilio_configured
-                  ? "bg-emerald-50 border-emerald-300 text-emerald-900"
-                  : "bg-slate-100 border-slate-300 text-slate-800"
+                  ? "bg-blue-50 border-blue-300 text-blue-950"
+                  : "bg-slate-50 border-slate-300 text-slate-800"
               }`}
             >
-              <PhoneCall className="w-3.5 h-3.5" />
+              <PhoneCall className="w-3.5 h-3.5 text-blue-700" />
               Twilio Voice &amp; SMS:{" "}
               {statusData.twilio_configured ? "Live Keys Connected" : "Outbox Simulation Mode"}
             </span>
@@ -252,11 +264,11 @@ export function OutreachHubPage({
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold ${
                 statusData.elevenlabs_configured
-                  ? "bg-emerald-50 border-emerald-300 text-emerald-900"
-                  : "bg-slate-100 border-slate-300 text-slate-800"
+                  ? "bg-blue-50 border-blue-300 text-blue-950"
+                  : "bg-slate-50 border-slate-300 text-slate-800"
               }`}
             >
-              <Volume2 className="w-3.5 h-3.5" />
+              <Volume2 className="w-3.5 h-3.5 text-blue-700" />
               Voice Audio Synthesis:{" "}
               {statusData.elevenlabs_configured ? "ElevenLabs Active" : "Local Spoken Fallback"}
             </span>
@@ -264,8 +276,8 @@ export function OutreachHubPage({
         )}
 
         {banner && (
-          <div className="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50 text-sm font-medium text-emerald-950 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+          <div className="p-3.5 rounded-xl border border-blue-300 bg-blue-50 text-sm font-medium text-blue-950 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-blue-700 shrink-0" />
             <span>{banner}</span>
           </div>
         )}
@@ -274,19 +286,19 @@ export function OutreachHubPage({
       {/* Main Split: Select Case + Calling Agent Studio */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Left: Case Selector List */}
-        <section className="bg-white border border-slate-300 rounded-2xl p-4 shadow-sm space-y-3">
+        <section className="bg-white border border-blue-200 rounded-2xl p-4 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-950">Select Case ({filteredQueue.length})</h2>
           </div>
 
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-700 absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-slate-600 absolute left-3 top-2.5" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search ticket ID, summary, taluka..."
-              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-700"
+              className="w-full rounded-lg border border-blue-200 bg-white pl-9 pr-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
             />
           </div>
 
@@ -305,8 +317,8 @@ export function OutreachHubPage({
                 onClick={() => setFilter(f.id)}
                 className={`px-2.5 py-1 rounded-md border text-xs font-semibold ${
                   filter === f.id
-                    ? "bg-slate-900 text-white border-slate-900"
-                    : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
+                    ? "bg-blue-600 text-white border-blue-600"
+                    : "bg-blue-50/60 text-slate-800 border-blue-200 hover:bg-blue-100"
                 }`}
               >
                 {f.label}
@@ -316,7 +328,7 @@ export function OutreachHubPage({
 
           <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
             {filteredQueue.length === 0 ? (
-              <div className="p-4 text-xs text-slate-600 border border-dashed border-slate-300 rounded-xl text-center">
+              <div className="p-4 text-xs text-slate-700 border border-dashed border-blue-200 rounded-xl text-center">
                 No tickets match this filter.
               </div>
             ) : (
@@ -334,22 +346,22 @@ export function OutreachHubPage({
                     }}
                     className={`w-full text-left p-3 rounded-xl border transition-colors space-y-1.5 ${
                       active
-                        ? "border-emerald-700 bg-emerald-50/60 ring-1 ring-emerald-700"
-                        : "border-slate-300 bg-white hover:bg-slate-50"
+                        ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600"
+                        : "border-blue-200 bg-white hover:bg-blue-50/40"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-slate-900">
+                      <span className="font-mono text-xs font-bold text-blue-950">
                         {g.grievance_id}
                       </span>
                       <span className={`px-2 py-0.5 rounded border text-xs font-semibold ${badge.className}`}>
                         {g.status}
                       </span>
                     </div>
-                    <div className="text-xs font-semibold text-slate-900 truncate">
+                    <div className="text-xs font-semibold text-slate-950 truncate">
                       {cat?.subcategory || g.category_id}
                     </div>
-                    <div className="text-xs text-slate-600 truncate">
+                    <div className="text-xs text-slate-700 truncate">
                       {g.broad_location_taluka} · {g.ai_summary}
                     </div>
                   </button>
@@ -360,28 +372,34 @@ export function OutreachHubPage({
         </section>
 
         {/* Right: Autonomous Calling Agent & Dispatch Controls */}
-        <section className="lg:col-span-2 bg-white border border-slate-300 rounded-2xl p-5 shadow-sm space-y-5">
+        <section className="lg:col-span-2 bg-white border border-blue-200 rounded-2xl p-5 shadow-xs space-y-5">
           {!selectedTicket || !voicePreview ? (
-            <div className="p-8 text-center text-sm text-slate-600">
-              Select a complaint on the left to preview its spoken calling script and send updates.
+            <div className="p-8 text-center text-sm text-slate-700">
+              Select a complaint on the left to preview its spoken calling script and safety rules.
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-300 pb-3.5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-blue-100 pb-3.5">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-bold text-slate-950">
                       {catMap.get(selectedTicket.category_id)?.subcategory || selectedTicket.category_id}
                     </h2>
-                    <span className="font-mono text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded">
+                    <span className="font-mono text-xs font-semibold text-blue-900 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
                       {selectedTicket.grievance_id}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-600 mt-1">
-                    Department: {deptMap.get(selectedTicket.department_id)?.department_name || selectedTicket.department_id} ·
-                    Citizen contact:{" "}
-                    <span className="font-semibold text-slate-900">
-                      {voicePreview.masked_phone || "No phone"} · {voicePreview.masked_email || "No email"}
+                  <div className="text-xs text-slate-700 mt-1">
+                    Department:{" "}
+                    {deptMap.get(selectedTicket.department_id)?.department_name ||
+                      selectedTicket.department_id}{" "}
+                    · Contact:{" "}
+                    <span className="font-semibold text-slate-950">
+                      {isProtected
+                        ? "Protected (In-App Only)"
+                        : `${voicePreview.masked_phone || "No phone"} · ${
+                            voicePreview.masked_email || "No email"
+                          }`}
                     </span>
                   </div>
                 </div>
@@ -389,173 +407,174 @@ export function OutreachHubPage({
                 <button
                   type="button"
                   onClick={() => onOpenTicketId(selectedTicket.grievance_id)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                  className="px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50 text-xs font-semibold text-blue-900 hover:bg-blue-100"
                 >
                   Open Full Case File →
                 </button>
               </div>
 
-              {voicePreview.protected_mode && (
-                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-xs font-medium text-rose-950 flex items-start gap-2.5">
-                  <Lock className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
-                  <span>
-                    <strong>Identity Privacy Lock Enforced:</strong> Because this is a sensitive or
-                    identity-protected ticket, the calling agent and messages will only announce the
-                    reference ID and status—no complaint summary or address is spoken aloud.
-                  </span>
-                </div>
-              )}
-
-              {/* Spoken Script Box + Play Audio */}
-              <div className="rounded-xl border border-slate-300 bg-slate-50 p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-bold uppercase tracking-wide text-slate-800">
-                    Exact Autonomous Voice Call Script (Spoken Over Phone + Interactive Keypad)
+              {isProtected ? (
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-300 text-xs text-rose-950 space-y-2">
+                  <div className="font-bold text-sm flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-rose-700 shrink-0" />
+                    <span>External Calls &amp; WhatsApp Disabled for Survivor Privacy</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <select
-                      aria-label="Voice preview language"
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value as "en" | "hi" | "mr")}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
-                    >
-                      <option value="en">English (en-IN)</option>
-                      <option value="hi">Hindi Voice</option>
-                      <option value="mr">Marathi Voice</option>
-                    </select>
+                  <p className="leading-relaxed">
+                    Because Women Safety / Child Safety / Identity-Protected complainants often share
+                    household phones or lock screens, automated outbound calls, WhatsApp alerts, and SMS
+                    are strictly withheld here. Status updates remain visible privately inside the
+                    PIN/alias-protected Citizen App only.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Spoken Script Box + Play Audio */}
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-bold uppercase tracking-wide text-blue-900">
+                        Exact Autonomous Voice Call Script
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <select
+                          aria-label="Voice preview language"
+                          value={language}
+                          onChange={(e) => setLanguage(e.target.value as "en" | "hi" | "mr")}
+                          className="rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
+                        >
+                          <option value="en">English (en-IN)</option>
+                          <option value="hi">Hindi Voice</option>
+                          <option value="mr">Marathi Voice</option>
+                        </select>
+                        <button
+                          type="button"
+                          disabled={audioBusy}
+                          onClick={() => void handlePlayVoiceAgent()}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold disabled:opacity-50"
+                        >
+                          <Volume2 className="w-3.5 h-3.5" />
+                          <span>{audioBusy ? "Synthesizing..." : "Listen to Calling Agent"}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-lg bg-white border border-blue-200 text-sm text-slate-900 leading-relaxed">
+                      &ldquo;{voicePreview.call_script}&rdquo;
+                    </div>
+
+                    {audioUrl && (
+                      <div className="pt-1">
+                        <audio controls autoPlay src={audioUrl} className="w-full h-10" />
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2 text-xs text-slate-700">
+                      <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
+                      <span>
+                        Interactive Twilio Webhook: Pressing <strong>1</strong> confirms closure;
+                        pressing <strong>2</strong> reopens the ticket as Disputed automatically.
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Channel Picker + Custom Note + Send */}
+                  <div className="space-y-3">
+                    <div className="text-xs font-bold uppercase tracking-wide text-blue-800">
+                      Choose Outreach Channels
+                    </div>
+                    <div className="flex flex-wrap gap-2.5">
+                      {(
+                        [
+                          { id: "voice_call", label: "Autonomous Voice Call", icon: PhoneCall },
+                          { id: "whatsapp", label: "WhatsApp Message", icon: MessageSquare },
+                          { id: "sms", label: "Twilio SMS", icon: Send },
+                          { id: "email", label: "Email Update", icon: Mail },
+                        ] as const
+                      ).map(({ id, label, icon: Icon }) => {
+                        const active = channels.includes(id);
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => toggleChannel(id)}
+                            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                              active
+                                ? "bg-blue-600 text-white border-blue-600"
+                                : "bg-white text-slate-800 border-blue-200 hover:bg-blue-50"
+                            }`}
+                          >
+                            <Icon className="w-4 h-4" />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <input
+                      type="text"
+                      value={customNote}
+                      onChange={(e) => setCustomNote(e.target.value)}
+                      placeholder="Optional officer note to include in call script, WhatsApp & SMS..."
+                      className="w-full rounded-xl border border-blue-300 bg-white px-4 py-2.5 text-sm text-slate-900"
+                    />
+
                     <button
                       type="button"
-                      disabled={audioBusy}
-                      onClick={() => void handlePlayVoiceAgent()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold disabled:opacity-50"
+                      disabled={dispatchBusy || channels.length === 0}
+                      onClick={() => void handleDispatchSelected()}
+                      className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-50"
                     >
-                      <Volume2 className="w-3.5 h-3.5" />
-                      <span>{audioBusy ? "Synthesizing..." : "Listen to Calling Agent"}</span>
+                      {dispatchBusy
+                        ? "Dispatching..."
+                        : `Dispatch Now (${channels.length} channel${channels.length === 1 ? "" : "s"})`}
                     </button>
                   </div>
-                </div>
-
-                <div className="p-3.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 leading-relaxed">
-                  &ldquo;{voicePreview.call_script}&rdquo;
-                </div>
-
-                {audioUrl && (
-                  <div className="pt-1">
-                    <audio controls autoPlay src={audioUrl} className="w-full h-10" />
-                  </div>
-                )}
-
-                <div className="flex items-center gap-2 text-xs text-slate-700">
-                  <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <span>
-                    Interactive Twilio Webhook active: Pressing <strong>1</strong> confirms resolution;
-                    pressing <strong>2</strong> marks the ticket Disputed &amp; notifies officers.
-                  </span>
-                </div>
-              </div>
-
-              {/* Channel Picker + Custom Note + Send */}
-              <div className="space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-700">
-                  Choose Outreach Channels
-                </div>
-                <div className="flex flex-wrap gap-2.5">
-                  {(
-                    [
-                      { id: "voice_call", label: "Autonomous Voice Call", icon: PhoneCall },
-                      { id: "whatsapp", label: "WhatsApp Message", icon: MessageSquare },
-                      { id: "sms", label: "Twilio SMS", icon: Send },
-                      { id: "email", label: "Email Update", icon: Mail },
-                    ] as const
-                  ).map(({ id, label, icon: Icon }) => {
-                    const active = channels.includes(id);
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => toggleChannel(id)}
-                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
-                          active
-                            ? "bg-slate-900 text-white border-slate-900"
-                            : "bg-white text-slate-800 border-slate-300 hover:bg-slate-100"
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                        <span>{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <input
-                  type="text"
-                  disabled={voicePreview.protected_mode}
-                  value={customNote}
-                  onChange={(e) => setCustomNote(e.target.value)}
-                  placeholder={
-                    voicePreview.protected_mode
-                      ? "Custom details locked on identity-protected tickets"
-                      : "Optional officer note to include in call script, WhatsApp & SMS..."
-                  }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 disabled:bg-slate-100"
-                />
-
-                <button
-                  type="button"
-                  disabled={dispatchBusy || channels.length === 0}
-                  onClick={() => void handleDispatchSelected()}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold disabled:opacity-50"
-                >
-                  {dispatchBusy
-                    ? "Dispatching..."
-                    : `Dispatch Now (${channels.length} channel${channels.length === 1 ? "" : "s"})`}
-                </button>
-              </div>
+                </>
+              )}
             </>
           )}
         </section>
       </div>
 
       {/* District Call & Message Receipts Ledger */}
-      <section className="bg-white border border-slate-300 rounded-2xl p-5 shadow-sm space-y-3">
+      <section className="bg-white border border-blue-200 rounded-2xl p-5 shadow-xs space-y-3">
         <h2 className="text-base font-bold text-slate-950">
-          Recent Calls, WhatsApp &amp; SMS Dispatch Receipts
+          Recent Calls, WhatsApp &amp; SMS Receipts
         </h2>
         {!statusData || statusData.recent_notifications.length === 0 ? (
-          <div className="p-6 text-center text-sm text-slate-600 border border-dashed border-slate-300 rounded-xl">
+          <div className="p-6 text-center text-sm text-slate-700 border border-dashed border-blue-200 rounded-xl">
             No outreach receipts logged yet. Launch a voice call or WhatsApp update above.
           </div>
         ) : (
-          <div className="overflow-x-auto border border-slate-300 rounded-xl">
+          <div className="overflow-x-auto border border-blue-200 rounded-xl">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-100 border-b border-slate-300 text-slate-800 font-bold uppercase">
+                <tr className="bg-blue-50 border-b border-blue-200 text-blue-950 font-bold uppercase">
                   <th className="p-3">Ticket</th>
                   <th className="p-3">Channel</th>
                   <th className="p-3">Masked Contact</th>
-                  <th className="p-3">Message / Spoken Call Content</th>
+                  <th className="p-3">Message / Call Content</th>
                   <th className="p-3">Delivery</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-blue-100">
                 {statusData.recent_notifications.slice(0, 20).map((n) => (
-                  <tr key={n.id} className="hover:bg-slate-50 align-top">
+                  <tr key={n.id} className="hover:bg-blue-50/40 align-top">
                     <td className="p-3 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => onOpenTicketId(n.grievance_id)}
-                        className="font-mono font-bold text-emerald-800 hover:underline"
+                        className="font-mono font-bold text-blue-700 hover:underline"
                       >
                         {n.grievance_id}
                       </button>
                     </td>
-                    <td className="p-3 whitespace-nowrap font-semibold text-slate-900">{n.channel}</td>
+                    <td className="p-3 whitespace-nowrap font-semibold text-slate-950">{n.channel}</td>
                     <td className="p-3 whitespace-nowrap font-mono text-slate-700">
                       {n.recipient_masked}
                     </td>
                     <td className="p-3 text-slate-800 max-w-lg leading-relaxed">{n.message_body}</td>
                     <td className="p-3 whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded border border-slate-300 bg-slate-100 font-semibold text-slate-800">
+                      <span className="px-2 py-0.5 rounded border border-blue-200 bg-blue-50 font-semibold text-blue-900">
                         {n.status}
                       </span>
                     </td>

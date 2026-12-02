@@ -705,6 +705,68 @@ class DatabaseRepository:
         top_taluka = taluka_list[0] if taluka_list else None
         top_cat = cat_list[0] if cat_list else None
 
+        hist_auto_rows = [h for h in hist_rows if h.get("ai_auto_closed")]
+        hist_auto_cat_counts = Counter(
+            (h.get("category_id") or "", h.get("subcategory") or cat_map.get(h.get("category_id") or "", {}).get("subcategory", ""))
+            for h in hist_auto_rows
+        )
+        live_auto_rows = [
+            g for g in live_rows if g.get("ai_auto_closed") or g.get("status") == "Auto-Resolved"
+        ]
+        live_auto_list = []
+        for g in live_auto_rows:
+            c = cat_map.get(g.get("category_id") or "", {})
+            d = dept_map.get(g.get("department_id") or "", {})
+            conf = float(g.get("confidence_score") or 0.0)
+            live_auto_list.append(
+                {
+                    "grievance_id": g["grievance_id"],
+                    "category_id": g["category_id"],
+                    "subcategory": c.get("subcategory") or g["category_id"],
+                    "department_name": d.get("department_name") or g["department_id"],
+                    "taluka": g["broad_location_taluka"],
+                    "locality": g["broad_location_locality"],
+                    "status": g["status"],
+                    "confidence_score": round(conf, 2),
+                    "sla_days": g["sla_days"],
+                    "policy_gate_reason": g["policy_gate_reason"],
+                    "ai_summary": g["ai_summary"],
+                    "resolution_text": g.get("resolution_text") or "",
+                    "reasons": [
+                        f"Category {g['category_id']} allows routine automated workflow",
+                        "Non-sensitive & non-identity-hiding report",
+                        f"AI classification confidence {int(conf * 100)}% (>= 85% threshold)",
+                        "Single standalone report with work-order auto-dispatched",
+                    ],
+                }
+            )
+
+        auto_closed_brief = {
+            "live_count": len(live_auto_list),
+            "live_cases": live_auto_list,
+            "historical_count": len(hist_auto_rows),
+            "historical_top_categories": [
+                {"category_id": cid, "subcategory": sub, "count": cnt}
+                for (cid, sub), cnt in hist_auto_cat_counts.most_common(6)
+            ],
+            "historical_samples": [
+                {
+                    "grievance_id": h["grievance_id"],
+                    "category_id": h.get("category_id"),
+                    "subcategory": h.get("subcategory") or "",
+                    "taluka": h.get("broad_location_taluka") or "",
+                    "resolution_text": h.get("resolution_text") or "",
+                    "citizen_feedback": h.get("citizen_feedback") or "No feedback received",
+                }
+                for h in hist_auto_rows[:6]
+            ],
+            "guardrails_summary": (
+                "An automated agent may only auto-resolve routine civic requests where sensitive=False, "
+                "identity_hiding=False, category policy permits automation, confidence is at least 85%, "
+                "and no duplicate hold triggers. Citizens can dispute & reopen anytime."
+            ),
+        }
+
         return {
             "summary": {
                 "live_total": len(live_rows),
@@ -743,6 +805,7 @@ class DatabaseRepository:
             "departments": dept_list,
             "talukas": taluka_list,
             "categories": cat_list,
+            "auto_closed_brief": auto_closed_brief,
         }
 
     # ------------------------------------------------------------------

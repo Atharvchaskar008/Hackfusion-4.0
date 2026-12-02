@@ -1,3 +1,4 @@
+import Lenis from "lenis";
 import {
   AlertTriangle,
   BookOpen,
@@ -14,7 +15,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 export type AdminTab =
   | "overview"
@@ -74,6 +75,23 @@ export function Layout({
   onExportCsv,
   children,
 }: LayoutProps) {
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.05,
+      smoothWheel: true,
+    });
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, []);
+
   const groups: NavGroup[] = [
     {
       heading: "Command Operations",
@@ -81,21 +99,21 @@ export function Layout({
         {
           id: "overview",
           label: "Command Overview",
-          subtitle: "Focus areas, trends & priorities",
+          subtitle: "Visual insights, auto-closed brief",
           icon: Compass,
           badge: stats.needsDecision || undefined,
-          badgeTone: "bg-amber-400 text-slate-950",
+          badgeTone: "bg-amber-100 text-amber-900 border border-amber-300",
         },
         {
           id: "assistant",
           label: "Command Assistant",
-          subtitle: "ChatGPT-style AI query desk",
+          subtitle: "Clean AI chat & active cases",
           icon: Bot,
         },
         {
           id: "outreach",
           label: "WhatsApp & Calling Agent",
-          subtitle: "Autonomous voice calls & SMS",
+          subtitle: "Voice calls, SMS & privacy locks",
           icon: PhoneCall,
         },
         {
@@ -104,7 +122,7 @@ export function Layout({
           subtitle: "Live complaints & status",
           icon: LayoutList,
           badge: stats.total || undefined,
-          badgeTone: "bg-slate-700 text-slate-100",
+          badgeTone: "bg-blue-100 text-blue-900 border border-blue-200",
         },
         {
           id: "duplicates",
@@ -112,7 +130,7 @@ export function Layout({
           subtitle: "Linked repeat reports",
           icon: CopyCheck,
           badge: stats.clusters || undefined,
-          badgeTone: "bg-sky-500 text-white",
+          badgeTone: "bg-sky-100 text-sky-900 border border-sky-200",
         },
         {
           id: "sla",
@@ -120,7 +138,7 @@ export function Layout({
           subtitle: "Deadline risks & citizen alerts",
           icon: AlertTriangle,
           badge: stats.slaAtRisk || undefined,
-          badgeTone: "bg-rose-500 text-white",
+          badgeTone: "bg-rose-100 text-rose-900 border border-rose-200",
         },
       ],
     },
@@ -133,7 +151,7 @@ export function Layout({
           subtitle: "Assign cases to departments",
           icon: Users,
           badge: stats.teams || undefined,
-          badgeTone: "bg-slate-700 text-slate-100",
+          badgeTone: "bg-blue-100 text-blue-900 border border-blue-200",
         },
         {
           id: "map",
@@ -155,7 +173,7 @@ export function Layout({
         {
           id: "audit",
           label: "Decision Action Log",
-          subtitle: "Verified officer & system ledger",
+          subtitle: "Verified officer & agent ledger",
           icon: ShieldCheck,
         },
         {
@@ -169,29 +187,32 @@ export function Layout({
   ];
 
   return (
-    <div className="min-h-screen bg-[#eef2f6] flex flex-col md:flex-row">
-      {/* Executive Left Command Navigation */}
-      <aside className="w-full md:w-72 bg-slate-950 text-slate-100 shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-slate-800">
-        <div className="p-4 border-b border-slate-800">
-          <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-[#f2f6fc] flex flex-col md:flex-row">
+      {/* Crisp Blue & White Left Command Navigation */}
+      <aside className="w-full md:w-72 md:sticky md:top-0 md:h-screen md:overflow-y-auto bg-white text-slate-900 shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-blue-200 shadow-xs">
+        <div className="p-4 border-b border-blue-200 bg-gradient-to-br from-blue-50 to-white">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-xs shrink-0">
+              N
+            </div>
             <div>
-              <div className="text-base font-bold tracking-tight text-white">
-                Nivaran Command Centre
+              <div className="text-base font-bold tracking-tight text-slate-950">
+                Nivaran Command
               </div>
-              <div className="text-xs text-emerald-400 font-semibold mt-0.5">
+              <div className="text-xs text-blue-700 font-semibold">
                 Nanded District Operations
               </div>
             </div>
           </div>
-          <p className="text-xs text-slate-300 mt-2 leading-relaxed hidden md:block">
-            District grievance analysis, department allocation, autonomous citizen calls &amp; privacy locks.
+          <p className="text-xs text-slate-600 mt-2.5 leading-relaxed hidden md:block">
+            Civic analytics, department allocation, privacy safeguards &amp; citizen outreach.
           </p>
         </div>
 
-        <nav className="flex md:flex-col gap-3.5 p-3 overflow-x-auto md:overflow-visible">
+        <nav className="flex md:flex-col gap-4 p-3 overflow-x-auto md:overflow-visible">
           {groups.map((grp) => (
             <div key={grp.heading} className="flex md:flex-col gap-1 shrink-0">
-              <div className="hidden md:block px-2.5 pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+              <div className="hidden md:block px-2.5 pt-1 text-[11px] font-bold uppercase tracking-wider text-blue-800">
                 {grp.heading}
               </div>
               {grp.items.map(({ id, label, subtitle, icon: Icon, badge, badgeTone }) => {
@@ -201,19 +222,21 @@ export function Layout({
                     key={id}
                     type="button"
                     onClick={() => onSelectTab(id)}
-                    className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left whitespace-nowrap border transition-colors ${
+                    className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left whitespace-nowrap border transition-all ${
                       active
-                        ? "bg-emerald-700 text-white border-emerald-500 shadow-sm"
-                        : "text-slate-100 border-transparent hover:bg-slate-900 hover:border-slate-700"
+                        ? "bg-blue-600 text-white border-blue-700 shadow-xs"
+                        : "text-slate-800 border-transparent hover:bg-blue-50 hover:border-blue-200"
                     }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon className="w-4 h-4 shrink-0" />
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${active ? "text-white" : "text-blue-700"}`}
+                      />
                       <span className="min-w-0">
                         <span className="block text-[13px] font-semibold truncate">{label}</span>
                         <span
                           className={`hidden md:block text-[11px] truncate ${
-                            active ? "text-emerald-100" : "text-slate-300"
+                            active ? "text-blue-100" : "text-slate-600"
                           }`}
                         >
                           {subtitle}
@@ -223,7 +246,7 @@ export function Layout({
                     {typeof badge === "number" && badge > 0 && (
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
-                          active ? "bg-white text-emerald-900" : badgeTone || "bg-slate-700 text-white"
+                          active ? "bg-white text-blue-800" : badgeTone || "bg-blue-100 text-blue-900"
                         }`}
                       >
                         {badge}
@@ -237,28 +260,28 @@ export function Layout({
         </nav>
 
         {/* Bottom Sidebar Quick Tools & Officer Session */}
-        <div className="mt-auto hidden md:block p-3.5 border-t border-slate-800 space-y-3 text-xs">
+        <div className="mt-auto hidden md:block p-3.5 border-t border-blue-200 bg-blue-50/40 space-y-3 text-xs">
           <button
             type="button"
             onClick={onExportCsv}
-            className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-100 flex items-center justify-center gap-2 font-semibold"
+            className="w-full px-3 py-2.5 rounded-xl bg-white border border-blue-300 hover:bg-blue-50 text-blue-900 flex items-center justify-center gap-2 font-semibold shadow-2xs"
           >
-            <Download className="w-4 h-4 text-emerald-400" />
+            <Download className="w-4 h-4 text-blue-700" />
             <span>Export Daily Case Brief (.csv)</span>
           </button>
 
-          <div className="pt-1.5 border-t border-slate-800 text-slate-300">
-            <div className="text-white font-semibold text-sm">{officerName}</div>
-            <div className="text-xs text-slate-300">Duty Supervisor · Nanded District</div>
+          <div className="pt-2 border-t border-blue-200 text-slate-700">
+            <div className="text-slate-950 font-semibold text-sm">{officerName}</div>
+            <div className="text-xs text-blue-700 font-medium">Duty Supervisor · Nanded District</div>
           </div>
         </div>
       </aside>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-slate-300 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-          <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <div className="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-slate-900 font-semibold tabular-nums">
+        <header className="bg-white/95 backdrop-blur-xs sticky top-0 z-20 border-b border-blue-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-950 font-semibold tabular-nums">
               Total Active: <span className="font-bold">{stats.total}</span>
             </div>
             <div className="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-950 border border-amber-300 font-semibold tabular-nums">
@@ -267,7 +290,7 @@ export function Layout({
             <div className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-950 border border-rose-300 font-semibold tabular-nums">
               Protected Sensitive: <span className="font-bold">{stats.sensitive}</span>
             </div>
-            <div className="px-3 py-1.5 rounded-lg bg-purple-50 text-purple-950 border border-purple-300 font-semibold tabular-nums">
+            <div className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-950 border border-indigo-200 font-semibold tabular-nums">
               Citizen Disputed: <span className="font-bold">{stats.disputed}</span>
             </div>
           </div>
@@ -276,7 +299,7 @@ export function Layout({
             <button
               type="button"
               onClick={onExportCsv}
-              className="md:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-900"
+              className="md:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-300 bg-white text-blue-900"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
@@ -285,7 +308,7 @@ export function Layout({
               type="button"
               onClick={onRunDemo}
               disabled={runningDemo}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 shadow-2xs"
             >
               <Play className="w-3.5 h-3.5" />
               <span>{runningDemo ? "Running 3 Scenarios..." : "Run 3 Demo Scenarios"}</span>
@@ -294,7 +317,7 @@ export function Layout({
               type="button"
               onClick={onRefresh}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-blue-300 bg-white text-blue-900 hover:bg-blue-50 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
               <span>Refresh</span>
@@ -302,7 +325,7 @@ export function Layout({
           </div>
         </header>
 
-        <main className="flex-1 p-5 md:p-6 overflow-auto">{children}</main>
+        <main className="flex-1 p-5 md:p-6">{children}</main>
       </div>
     </div>
   );
