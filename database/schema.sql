@@ -86,6 +86,8 @@ CREATE TABLE IF NOT EXISTS citizen_vault (
     phone TEXT,
     email TEXT,
     precise_address TEXT,
+    precise_lat DOUBLE PRECISION,
+    precise_lng DOUBLE PRECISION,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -120,6 +122,8 @@ CREATE TABLE IF NOT EXISTS grievances (
     english_complaint_text TEXT NOT NULL,
     image_url TEXT,
     ai_image_assessment TEXT, -- Strictly marked as AI recommendation, not verified fact
+    after_image_url TEXT,
+    ai_verification_assessment TEXT, -- Before/after repair check (recommendation only)
 
     -- Classification & Routing (Joined from categories & departments)
     category_id TEXT NOT NULL REFERENCES categories(category_id),
@@ -127,6 +131,10 @@ CREATE TABLE IF NOT EXISTS grievances (
     assigned_officer TEXT NOT NULL,
     broad_location_taluka TEXT NOT NULL,
     broad_location_locality TEXT NOT NULL,
+    geo_lat DOUBLE PRECISION,
+    geo_lng DOUBLE PRECISION,
+    location_precision TEXT NOT NULL DEFAULT 'TALUKA_CENTROID'
+        CHECK (location_precision IN ('EXACT_CIVIC', 'TALUKA_CENTROID')),
 
     -- Policy & Status Flags (Enforced deterministically from Category Master)
     priority TEXT NOT NULL CHECK (priority IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
