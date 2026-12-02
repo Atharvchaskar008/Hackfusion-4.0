@@ -5,6 +5,7 @@ from __future__ import annotations
 from io import BytesIO
 
 from PIL import Image
+from PIL.TiffImagePlugin import IFDRational
 
 from app.security import scrub_dict_for_trace, scrub_pii
 from app.services.geo_service import NANDED_TALUKA_CENTROIDS, resolve_location_with_privacy
@@ -18,9 +19,9 @@ def _make_jpeg_with_gps() -> bytes:
     # GPS IFD tag 34853 with Nanded-like coordinates (19 deg 9 min 0 sec N, 77 deg 19 min 0 sec E)
     exif[34853] = {
         1: "N",
-        2: ((19, 1), (9, 1), (0, 1)),
+        2: (IFDRational(19, 1), IFDRational(9, 1), IFDRational(0, 1)),
         3: "E",
-        4: ((77, 1), (19, 1), (0, 1)),
+        4: (IFDRational(77, 1), IFDRational(19, 1), IFDRational(0, 1)),
     }
     buf = BytesIO()
     img.save(buf, format="JPEG", exif=exif.tobytes())
