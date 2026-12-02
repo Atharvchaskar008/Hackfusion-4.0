@@ -1,12 +1,27 @@
-import { useEffect, useState } from "react";
-import { api, type Grievance, type NotificationOutboxItem, type WorkOrder } from "../lib/api";
+import { useEffect, useMemo, useState } from "react";
+import {
+  api,
+  type Category,
+  type Department,
+  type Grievance,
+  type NotificationOutboxItem,
+  type WorkOrder,
+} from "../lib/api";
+import { formatSlaPlain } from "../lib/plainEnglish";
 
 interface SlaAlertsPageProps {
   token: string;
+  categories: Category[];
+  departments: Department[];
   onSelectTicket: (ticket: Grievance) => void;
 }
 
-export function SlaAlertsPage({ token, onSelectTicket }: SlaAlertsPageProps) {
+export function SlaAlertsPage({
+  token,
+  categories,
+  departments,
+  onSelectTicket,
+}: SlaAlertsPageProps) {
   const [alerts, setAlerts] = useState<Grievance[]>([]);
   const [stats, setStats] = useState<
     Record<
@@ -23,6 +38,15 @@ export function SlaAlertsPage({ token, onSelectTicket }: SlaAlertsPageProps) {
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
   const [notifications, setNotifications] = useState<NotificationOutboxItem[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const catMap = useMemo(
+    () => new Map(categories.map((c) => [c.category_id, c])),
+    [categories]
+  );
+  const deptMap = useMemo(
+    () => new Map(departments.map((d) => [d.department_id, d])),
+    [departments]
+  );
 
   useEffect(() => {
     let active = true;
@@ -50,7 +74,7 @@ export function SlaAlertsPage({ token, onSelectTicket }: SlaAlertsPageProps) {
   }, [token]);
 
   if (loading) {
-    return <div className="text-xs text-slate-500">Loading SLA Watchdog & Webhook logs...</div>;
+    return <div className="text-xs text-slate-500">Loading Proactive SLA Watchdog &amp; Dispatches...</div>;
   }
 
   const topRiskCategories = Object.entries(stats)
@@ -59,107 +83,135 @@ export function SlaAlertsPage({ token, onSelectTicket }: SlaAlertsPageProps) {
 
   return (
     <div className="space-y-6 text-xs">
-      <div className="p-3 bg-white border border-slate-200 rounded text-slate-600">
-        <span className="font-semibold text-slate-900">Proactive SLA Watchdog:</span> Uses demo SLA
-        deadlines and historical category breach rates from the 800 seeded Nanded cases to escalate
-        at-risk tickets before expiration.
+      <div className="p-4 bg-white border border-slate-200 rounded-lg space-y-1 text-slate-700">
+        <div className="font-bold text-sm text-slate-900">
+          Proactive Delay Watchdog, Department Work-Orders &amp; Citizen Updates
+        </div>
+        <p className="leading-relaxed">
+          Instead of waiting until a deadline breaks, Nivaran studies how often each category delayed in
+          the 800 seeded historical cases and raises early alerts here while automatically dispatching mock
+          department work-orders and privacy-safe citizen notifications.
+        </p>
       </div>
 
       {/* Active Alerts */}
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Pre-Breach & Escalated Tickets ({alerts.length})
+        <h2 className="text-sm font-bold text-slate-900">
+          Cases Likely to Miss Deadline or Escalated ({alerts.length})
         </h2>
         {alerts.length === 0 ? (
-          <div className="p-4 bg-white border border-slate-200 rounded text-slate-500">
-            No active SLA alerts.
+          <div className="p-4 bg-white border border-slate-200 rounded-lg text-slate-500">
+            No active delay warnings right now.
           </div>
         ) : (
-          <div className="bg-white border border-slate-200 rounded divide-y divide-slate-100">
-            {alerts.map((g) => (
-              <div
-                key={g.grievance_id}
-                className="p-3 flex flex-wrap items-center justify-between gap-2"
-              >
-                <div>
-                  <span className="font-mono font-semibold text-slate-900">{g.grievance_id}</span>{" "}
-                  <span className="text-slate-700">
-                    · {g.category_id} · {g.broad_location_taluka}
-                  </span>
-                  <div className="text-slate-500 mt-0.5">{g.ai_summary}</div>
+          <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+            {alerts.map((g) => {
+              const cat = catMap.get(g.category_id);
+              const dept = deptMap.get(g.department_id);
+              const sla = formatSlaPlain(g);
+              return (
+                <div
+                  key={g.grievance_id}
+                  className="p-3.5 flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="space-y-0.5 max-w-2xl">
+                    <div className="font-bold text-slate-900">
+                      {cat?.subcategory || g.category_id}{" "}
+                      <span className="font-mono text-[11px] font-normal text-slate-500">
+                        ({g.grievance_id} · {g.broad_location_taluka} Taluka)
+                      </span>
+                    </div>
+                    <div className="text-slate-700">{g.ai_summary}</div>
+                    <div className="text-[11px] text-slate-500">
+                      Assigned: {dept?.department_name || g.department_id} · {g.assigned_officer}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2.5 py-1 rounded font-semibold ${sla.toneClass}`}>
+                      {sla.headline} · {sla.detail}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onSelectTicket(g)}
+                      className="px-3 py-1.5 rounded bg-slate-900 text-white font-medium"
+                    >
+                      Open Case →
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-medium">
-                    {g.sla_alert_status} · {(g.sla_risk_score * 100).toFixed(0)}% risk
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onSelectTicket(g)}
-                    className="px-2.5 py-1 rounded bg-slate-900 text-white"
-                  >
-                    Inspect
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
 
       {/* Historical Delay Baseline */}
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Historical SLA Breach Baselines (Top Categories in 800-Row CSV)
+        <h2 className="text-sm font-bold text-slate-900">
+          Categories Most Prone to Delay (from 800-Case Historical Dataset)
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {topRiskCategories.map(([catId, s]) => (
-            <div key={catId} className="bg-white border border-slate-200 rounded p-3 space-y-1">
-              <div className="font-mono font-bold text-slate-900">{catId}</div>
-              <div className="text-slate-600">
-                Breach Rate:{" "}
-                <span className="font-semibold text-rose-700">
-                  {(s.breach_rate * 100).toFixed(0)}%
-                </span>{" "}
-                ({s.breached_cases}/{s.resolved_cases})
+          {topRiskCategories.map(([catId, s]) => {
+            const cat = catMap.get(catId);
+            return (
+              <div key={catId} className="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+                <div className="font-bold text-slate-900">
+                  {cat?.subcategory || catId}
+                </div>
+                <div className="text-[11px] text-slate-500 font-mono">
+                  {catId} · {cat?.responsible_department || "Department"}
+                </div>
+                <div className="text-slate-700 pt-1">
+                  Historical Delay Rate:{" "}
+                  <span className="font-bold text-rose-700">
+                    {(s.breach_rate * 100).toFixed(0)}%
+                  </span>{" "}
+                  ({s.breached_cases} of {s.resolved_cases} resolved late)
+                </div>
+                <div className="text-slate-500">Avg Resolution: {s.avg_resolution_days} days</div>
               </div>
-              <div className="text-slate-500">Avg Resolution: {s.avg_resolution_days} days</div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
       {/* Mock Work-Orders & Notifications Outbox */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-slate-900">
-            Mock Department Work-Orders ({workOrders.length})
+          <h2 className="text-sm font-bold text-slate-900">
+            Department Work-Order Webhook Dispatches ({workOrders.length})
           </h2>
-          <div className="bg-white border border-slate-200 rounded divide-y divide-slate-100 max-h-64 overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-64 overflow-y-auto">
             {workOrders.length === 0 ? (
               <div className="p-4 text-slate-500">No work-orders dispatched yet.</div>
             ) : (
-              workOrders.map((w) => (
-                <div key={w.work_order_id} className="p-2.5 flex items-center justify-between">
-                  <div>
-                    <div className="font-mono font-semibold text-slate-900">
-                      {w.grievance_id} → {w.mock_webhook_id}
+              workOrders.map((w) => {
+                const dept = deptMap.get(w.department_id);
+                return (
+                  <div key={w.work_order_id} className="p-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-slate-900">
+                        {dept?.department_name || w.department_id}
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-mono">
+                        {w.grievance_id} → {w.mock_webhook_id} · Created by {w.created_by}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-slate-500">Actor: {w.created_by}</div>
+                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">
+                      {w.dispatch_status}
+                    </span>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">
-                    {w.dispatch_status}
-                  </span>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-slate-900">
-            Citizen Notifications Outbox ({notifications.length})
+          <h2 className="text-sm font-bold text-slate-900">
+            Citizen WhatsApp / Outbox Updates ({notifications.length})
           </h2>
-          <div className="bg-white border border-slate-200 rounded divide-y divide-slate-100 max-h-64 overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-64 overflow-y-auto">
             {notifications.length === 0 ? (
               <div className="p-4 text-slate-500">No notifications sent yet.</div>
             ) : (
@@ -173,7 +225,7 @@ export function SlaAlertsPage({ token, onSelectTicket }: SlaAlertsPageProps) {
                       {n.status}
                     </span>
                   </div>
-                  <div className="text-slate-600">{n.message_body}</div>
+                  <div className="text-slate-700">{n.message_body}</div>
                 </div>
               ))
             )}

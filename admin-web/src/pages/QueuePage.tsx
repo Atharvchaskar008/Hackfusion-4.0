@@ -1,5 +1,13 @@
+import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Category, Department, Grievance } from "../lib/api";
+import {
+  buildTicketStory,
+  formatLocationPlain,
+  formatSlaPlain,
+  formatStatusBadge,
+  needsOfficerDecision,
+} from "../lib/plainEnglish";
 
 interface QueuePageProps {
   queue: Grievance[];
@@ -15,12 +23,7 @@ const PRIORITY_STYLE: Record<string, string> = {
   LOW: "bg-slate-100 text-slate-700 border-slate-200",
 };
 
-const SLA_STYLE: Record<string, string> = {
-  ESCALATED: "bg-rose-600 text-white",
-  BREACHED: "bg-rose-800 text-white",
-  AT_RISK: "bg-amber-500 text-white",
-  NONE: "bg-emerald-50 text-emerald-700",
-};
+type QuickPreset = "all" | "needs_decision" | "sensitive" | "disputed" | "sla_risk";
 
 export function QueuePage({
   queue,
@@ -28,10 +31,10 @@ export function QueuePage({
   departments,
   onSelectTicket,
 }: QueuePageProps) {
+  const [search, setSearch] = useState("");
   const [deptFilter, setDeptFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [onlySensitive, setOnlySensitive] = useState(false);
-  const [onlySlaRisk, setOnlySlaRisk] = useState(false);
+  const [preset, setPreset] = useState<QuickPreset>("all");
 
   const catMap = useMemo(
     () => new Map(categories.map((c) => [c.category_id, c])),
@@ -43,183 +46,219 @@ export function QueuePage({
   );
 
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return queue.filter((g) => {
       if (deptFilter && g.department_id !== deptFilter) return false;
       if (statusFilter && g.status !== statusFilter) return false;
-      if (onlySensitive && !g.sensitive && !g.identity_hiding) return false;
-      if (onlySlaRisk && g.sla_alert_status === "NONE") return false;
+      if (preset === "needs_decision" && !needsOfficerDecision(g)) return false;
+      if (preset === "sensitive" && !g.sensitive && !g.identity_hiding) return false;
+      if (preset === "disputed" && g.status !== "Disputed") return false;
+      if (preset === "sla_risk" && g.sla_alert_status === "NONE") return false;
+      if (q) {
+        const cat = catMap.get(g.category_id);
+        const dept = deptMap.get(g.department_id);
+        const hay = [
+          g.grievance_id,
+          g.ai_summary,
+          g.english_complaint_text,
+          g.broad_location_taluka,
+          g.broad_location_locality,
+          g.assigned_officer,
+          cat?.subcategory,
+          dept?.department_name,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
-  }, [queue, deptFilter, statusFilter, onlySensitive, onlySlaRisk]);
+  }, [queue, deptFilter, statusFilter, preset, search, catMap, deptMap]);
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded p-3 flex flex-wrap items-center gap-3 text-xs">
-        <select
-          value={deptFilter}
-          onChange={(e) => setDeptFilter(e.target.value)}
-          className="border border-slate-300 rounded px-2.5 py-1.5 bg-white"
-        >
-          <option value="">All Departments</option>
-          {departments.map((d) => (
-            <option key={d.department_id} value={d.department_id}>
-              {d.department_id} — {d.department_name}
-            </option>
+    <div className="space-y-4 text-xs">
+      {/* Quick Triage Pills + Search */}
+      <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: "all", label: `All Active Cases (${queue.length})` },
+              {
+                id: "needs_decision",
+                label: `Needs Human Decision (${queue.filter(needsOfficerDecision).length})`,
+              },
+              {
+                id: "sensitive",
+                label: `Protected Sensitive (${queue.filter((g) => g.sensitive || g.identity_hiding).length})`,
+              },
+              {
+                id: "disputed",
+                label: `Citizen Disputes (${queue.filter((g) => g.status === "Disputed").length})`,
+              },
+              {
+                id: "sla_risk",
+                label: `Delay Alerts (${queue.filter((g) => g.sla_alert_status !== "NONE").length})`,
+              },
+            ] as Array<{ id: QuickPreset; label: string }>
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setPreset(item.id)}
+              className={`px-3 py-1.5 rounded-full font-semibold transition-colors ${
+                preset === item.id
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {item.label}
+            </button>
           ))}
-        </select>
+        </div>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="border border-slate-300 rounded px-2.5 py-1.5 bg-white"
-        >
-          <option value="">All Statuses</option>
-          {["Submitted", "In Review", "In Progress", "Auto-Resolved", "Resolved", "Closed", "Disputed", "Escalated"].map(
-            (s) => (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search complaint, area, officer, or ticket ID..."
+              className="border border-slate-300 rounded pl-8 pr-2.5 py-1.5 w-64 bg-white"
+            />
+          </div>
+
+          <select
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+            className="border border-slate-300 rounded px-2.5 py-1.5 bg-white"
+          >
+            <option value="">All 20 Departments</option>
+            {departments.map((d) => (
+              <option key={d.department_id} value={d.department_id}>
+                {d.department_name} ({d.department_id})
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="border border-slate-300 rounded px-2.5 py-1.5 bg-white"
+          >
+            <option value="">All Statuses</option>
+            {[
+              "Submitted",
+              "In Review",
+              "In Progress",
+              "Auto-Resolved",
+              "Resolved",
+              "Closed",
+              "Disputed",
+              "Escalated",
+            ].map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
-            )
-          )}
-        </select>
+            ))}
+          </select>
 
-        <label className="inline-flex items-center gap-1.5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={onlySensitive}
-            onChange={(e) => setOnlySensitive(e.target.checked)}
-          />
-          <span>Sensitive / Masked Only</span>
-        </label>
-
-        <label className="inline-flex items-center gap-1.5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={onlySlaRisk}
-            onChange={(e) => setOnlySlaRisk(e.target.checked)}
-          />
-          <span>SLA Alerts Only</span>
-        </label>
-
-        <span className="ml-auto text-slate-500">
-          Showing {filtered.length} of {queue.length} tickets
-        </span>
+          <span className="ml-auto text-slate-500">
+            Showing {filtered.length} of {queue.length} cases
+          </span>
+        </div>
       </div>
 
+      {/* Natural-Language Case Cards */}
       {filtered.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded p-8 text-center text-xs text-slate-500">
-          No grievances match the selected filters. Submit one from the Citizen App or click{" "}
+        <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-500">
+          No cases match these filters. Clear your search or click{" "}
           <span className="font-semibold text-slate-800">Run 3 Demo Scenarios</span> above.
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
-                <th className="p-3">Ticket / Reporter</th>
-                <th className="p-3">Category & Department</th>
-                <th className="p-3">AI Summary & Policy Gate</th>
-                <th className="p-3">Location</th>
-                <th className="p-3">Status & SLA</th>
-                <th className="p-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map((g) => {
-                const cat = catMap.get(g.category_id);
-                const dept = deptMap.get(g.department_id);
-                return (
-                  <tr key={g.grievance_id} className="hover:bg-slate-50 align-top">
-                    <td className="p-3 whitespace-nowrap">
-                      <div className="font-mono font-semibold text-slate-900">
-                        {g.grievance_id}
-                      </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
-                        {g.anonymized_alias || "ANON"}
-                        {g.identity_hiding && (
-                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-medium">
-                            ID MASKED
-                          </span>
-                        )}
-                      </div>
-                    </td>
+        <div className="space-y-3">
+          {filtered.map((g) => {
+            const cat = catMap.get(g.category_id);
+            const dept = deptMap.get(g.department_id);
+            const statusBadge = formatStatusBadge(g.status);
+            const loc = formatLocationPlain(g);
+            const sla = formatSlaPlain(g);
 
-                    <td className="p-3 max-w-[210px]">
-                      <div className="font-medium text-slate-800">
-                        {g.category_id} · {cat?.subcategory || g.category_id}
-                      </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
-                        {dept?.department_name || g.department_id}
-                      </div>
+            return (
+              <div
+                key={g.grievance_id}
+                className="bg-white border border-slate-200 hover:border-slate-300 rounded-lg p-4 space-y-2.5 transition-colors"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-slate-900">
+                        {cat?.subcategory || g.category_id}
+                      </span>
                       <span
-                        className={`inline-block mt-1 px-1.5 py-0.5 rounded border text-[10px] font-medium ${
+                        className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${statusBadge.className}`}
+                      >
+                        {statusBadge.label}
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded border text-[10px] font-medium ${
                           PRIORITY_STYLE[g.priority] || PRIORITY_STYLE.MEDIUM
                         }`}
                       >
-                        {g.priority}
+                        {g.priority} Priority
                       </span>
-                    </td>
-
-                    <td className="p-3 max-w-[300px]">
-                      <div className="text-slate-800 line-clamp-2">{g.ai_summary}</div>
-                      <div className="mt-1 flex flex-wrap gap-1.5 text-[10px]">
-                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                          Conf: {(g.confidence_score * 100).toFixed(0)}%
+                      {g.identity_hiding && (
+                        <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-200 text-[10px] font-semibold">
+                          Identity Protected ({g.anonymized_alias || "ANON"})
                         </span>
-                        {g.sentiment && (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                            {g.sentiment}
-                          </span>
-                        )}
-                        {g.duplicate_group_id && (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">
-                            Cluster Linked
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-slate-500 mt-1 line-clamp-1">
-                        {g.policy_gate_reason}
-                      </div>
-                    </td>
-
-                    <td className="p-3 whitespace-nowrap">
-                      <div className="text-slate-800">{g.broad_location_locality}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {g.broad_location_taluka} Taluka
-                      </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">
-                        {g.location_precision}
-                      </div>
-                    </td>
-
-                    <td className="p-3 whitespace-nowrap">
-                      <div className="font-medium text-slate-900">{g.status}</div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">
-                        Actor: {g.resolution_actor}
-                      </div>
-                      <span
-                        className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                          SLA_STYLE[g.sla_alert_status] || SLA_STYLE.NONE
-                        }`}
-                      >
-                        SLA: {g.sla_alert_status} ({(g.sla_risk_score * 100).toFixed(0)}%)
+                      )}
+                      {g.duplicate_group_id && (
+                        <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-200 text-[10px] font-semibold">
+                          Linked Duplicate Cluster
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Ticket <span className="font-mono font-semibold text-slate-700">{g.grievance_id}</span> ·{" "}
+                      Category <span className="font-mono">{g.category_id}</span> · Responsible Team:{" "}
+                      <span className="font-semibold text-slate-800">
+                        {dept?.department_name || g.department_id}
                       </span>
-                    </td>
+                    </div>
+                  </div>
 
-                    <td className="p-3 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => onSelectTicket(g)}
-                        className="px-2.5 py-1 rounded bg-slate-900 text-white hover:bg-slate-800 text-xs"
-                      >
-                        Inspect
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTicket(g)}
+                    className="px-3.5 py-1.5 rounded bg-slate-900 text-white font-semibold hover:bg-slate-800 shrink-0"
+                  >
+                    Open Case Briefing →
+                  </button>
+                </div>
+
+                {/* Plain-English Narrative */}
+                <p className="text-slate-800 leading-relaxed bg-slate-50 border border-slate-100 rounded p-2.5">
+                  {buildTicketStory(g, cat, dept)}
+                </p>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-0.5">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span>
+                      <span className="font-semibold text-slate-800">Assigned Officer:</span>{" "}
+                      {g.assigned_officer}
+                    </span>
+                    <span>
+                      <span className="font-semibold text-slate-800">Location:</span> {loc.headline} (
+                      {loc.privacyNote})
+                    </span>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${sla.toneClass}`}>
+                    {sla.headline} · {sla.detail}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

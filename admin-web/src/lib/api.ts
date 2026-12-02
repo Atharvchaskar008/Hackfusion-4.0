@@ -26,6 +26,29 @@ export interface Department {
   contact_channel: string;
   mock_webhook_id: string;
   is_real_contact: boolean;
+  notes?: string | null;
+}
+
+export interface HistoricalGrievance {
+  grievance_id: string;
+  complaint_text: string;
+  category_id: string;
+  category: string;
+  subcategory: string;
+  department_id: string;
+  broad_location_taluka: string;
+  broad_location_locality: string;
+  submission_date: string;
+  resolution_date: string | null;
+  status: string;
+  resolution_text: string | null;
+  citizen_feedback: string | null;
+  priority: string;
+  sla_days: number;
+  sensitive: boolean;
+  identity_hiding: boolean;
+  resolution_actor: string;
+  ai_auto_closed: boolean;
 }
 
 export interface RetrievedCaseRef {
@@ -183,6 +206,10 @@ export const api = {
 
   getCategories: (token: string) => request<Category[]>("/api/categories", token),
   getDepartments: (token: string) => request<Department[]>("/api/departments", token),
+  getHistory: (token: string, params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request<HistoricalGrievance[]>(`/api/grievances/history${qs ? `?${qs}` : ""}`, token);
+  },
 
   getQueue: (token: string, params: Record<string, string> = {}) => {
     const qs = new URLSearchParams(params).toString();
