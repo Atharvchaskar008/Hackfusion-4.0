@@ -8,7 +8,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { CitizenGrievance } from "./src/api/client";
 import { CitizenAuthProvider, useCitizenAuth } from "./src/context/CitizenAuthContext";
+import { TRANSLATIONS, type AppLanguage } from "./src/i18n/translations";
+import { ChatIntakeScreen } from "./src/screens/ChatIntakeScreen";
+import { MyTicketsScreen } from "./src/screens/MyTicketsScreen";
 
 type Tab = "submit" | "tickets";
 
@@ -26,8 +30,11 @@ function CitizenShell() {
   } = useCitizenAuth();
 
   const [tab, setTab] = useState<Tab>("submit");
+  const [language, setLanguage] = useState<AppLanguage>("en");
+  const [recentTicket, setRecentTicket] = useState<CitizenGrievance | null>(null);
   const [nameInput, setNameInput] = useState(citizenName);
   const [phoneInput, setPhoneInput] = useState(citizenPhone);
+  const t = TRANSLATIONS[language];
 
   if (!token) {
     return (
@@ -95,9 +102,22 @@ function CitizenShell() {
       </View>
 
       <View style={styles.body}>
-        <Text style={styles.placeholder}>
-          Active Tab: {tab === "submit" ? "Submit Grievance" : "My Tickets"}
-        </Text>
+        {tab === "submit" ? (
+          <ChatIntakeScreen
+            language={language}
+            onChangeLanguage={setLanguage}
+            onSubmitted={(ticket) => {
+              setRecentTicket(ticket);
+              setTab("tickets");
+            }}
+          />
+        ) : (
+          <MyTicketsScreen
+            language={language}
+            initialSelectedTicket={recentTicket}
+            onClearInitialSelected={() => setRecentTicket(null)}
+          />
+        )}
       </View>
 
       <View style={styles.tabBar}>
@@ -106,7 +126,7 @@ function CitizenShell() {
           onPress={() => setTab("submit")}
         >
           <Text style={[styles.tabText, tab === "submit" && styles.tabTextActive]}>
-            File Complaint
+            {t.fileTab}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -114,7 +134,7 @@ function CitizenShell() {
           onPress={() => setTab("tickets")}
         >
           <Text style={[styles.tabText, tab === "tickets" && styles.tabTextActive]}>
-            My Tickets
+            {t.ticketsTab}
           </Text>
         </TouchableOpacity>
       </View>

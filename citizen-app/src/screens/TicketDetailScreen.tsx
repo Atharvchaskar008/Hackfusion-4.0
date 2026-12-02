@@ -1,14 +1,16 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Linking,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-import type { CitizenGrievance } from "../api/client";
+import { citizenApi, type CitizenGrievance } from "../api/client";
 import { TtsPlayButton } from "../components/TtsPlayButton";
+import { useCitizenAuth } from "../context/CitizenAuthContext";
 import { TRANSLATIONS, type AppLanguage } from "../i18n/translations";
 
 interface TicketDetailScreenProps {
@@ -23,9 +25,48 @@ export function TicketDetailScreen({
   ticket,
   language,
   onBack,
+  onTicketUpdated,
   renderTtsButton,
 }: TicketDetailScreenProps) {
+  const { baseUrl, token } = useCitizenAuth();
   const t = TRANSLATIONS[language];
+  const [disputeReason, setDisputeReason] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNote, setActionNote] = useState<string | null>(null);
+
+  const submitResolutionAction = async (action: "confirm" | "dispute") => {
+    if (!token) return;
+    if (action === "dispute" && !disputeReason.trim()) {
+      setActionError("Please enter a short reason before disputing.");
+      return;
+    }
+    setActionBusy(true);
+    setActionError(null);
+    setActionNote(null);
+    try {
+      const updated = await citizenApi.disputeOrConfirm(
+        baseUrl,
+        token,
+        ticket.grievance_id,
+        {
+          action,
+          reason: action === "dispute" ? disputeReason.trim() : undefined,
+        }
+      );
+      setDisputeReason("");
+      setActionNote(
+        action === "confirm"
+          ? "Resolution confirmed. Thank you!"
+          : `Ticket reopened (${updated.status}). Auto-close disabled.`
+      );
+      onTicketUpdated?.(updated);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Action failed");
+    } finally {
+      setActionBusy(false);
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -104,6 +145,38 @@ export function TicketDetailScreen({
             {ticket.dispute_reason ? ` · Last reason: ${ticket.dispute_reason}` : ""}
           </Text>
         ) : null}
+
+        <View style={styles.actionCard}>
+          <Text style={styles.sectionLabel}>Citizen Verification & Dispute</Text>
+          {ticket.status === "Auto-Resolved" || ticket.status === "Resolved" ? (
+            <TouchableOpacity
+              disabled={actionBusy}
+              onPress={() => void submitResolutionAction("confirm")}
+              style={styles.confirmBtn}
+            >
+              <Text style={styles.confirmBtnText}>{t.confirmFixBtn}</Text>
+            </TouchableOpacity>
+          ) : null}
+
+          <TextInput
+            value={disputeReason}
+            onChangeText={setDisputeReason}
+            placeholder={t.disputePlaceholder}
+            multiline
+            style={styles.disputeInput}
+          />
+          <TouchableOpacity
+            disabled={actionBusy}
+            onPress={() => void submitResolutionAction("dispute")}
+            style={styles.disputeBtn}
+          >
+            <Text style={styles.disputeBtnText}>
+              {actionBusy ? "Updating..." : t.disputeBtn}
+            </Text>
+          </TouchableOpacity>
+          {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
+          {actionNote ? <Text style={styles.successText}>{actionNote}</Text> : null}
+        </View>
 
         {ticket.langfuse_trace_url ? (
           <TouchableOpacity
@@ -192,4 +265,40 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   traceText: { fontSize: 12, fontWeight: "700", color: "#1d4ed8" },
+  actionCard: {
+    marginTop: 14,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#e2e8f0",
+  },
+  confirmBtn: {
+    backgroundColor: "#15803d",
+    paddingVertical: 10,
+    borderRadius: 6,
+    alignItems: "center",
+    marginTop: 6,
+    marginBottom: 8,
+  },
+  confirmBtnText: { color: "#ffffff", fontSize: 13, fontWeight: "700" },
+  disputeInput: {
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+    borderRadius: 6,
+    padding: 8,
+    fontSize: 13,
+    minHeight: 58,
+    textAlignVertical: "top",
+    marginTop: 4,
+    marginBottom: 8,
+    backgroundColor: "#ffffff",
+  },
+  disputeBtn: {
+    backgroundColor: "#b45309",
+    paddingVertical: 10,
+    borderRadius: 6,
+    alignItems: "center",
+  },
+  disputeBtnText: { color: "#ffffff", fontSize: 13, fontWeight: "700" },
+  errorText: { color: "#dc2626", fontSize: 12, marginTop: 6 },
+  successText: { color: "#15803d", fontSize: 12, marginTop: 6, fontWeight: "600" },
 });
