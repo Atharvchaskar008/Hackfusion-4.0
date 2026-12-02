@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Literal
+import re
+from typing import Any, Literal
+import uuid
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -110,3 +112,74 @@ def require_officer(user: AuthenticatedUser = Depends(get_current_user)) -> Auth
             detail="Officer or administrator role required",
         )
     return user
+
+
+_PHONE_RE = re.compile(r"(?:\+?91[\s-]?)?[6-9]\d{9}\b")
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_AADHAAR_RE = re.compile(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b")
+
+
+def generate_anon_alias() -> str:
+    """Generate a non-identifying complainant alias for masked displays."""
+    return f"ANON-{uuid.uuid4().hex[:6].upper()}"
+
+
+def scrub_pii(
+    text: str,
+    *,
+    known_names: list[str] | None = None,
+    known_phones: list[str] | None = None,
+    known_emails: list[str] | None = None,
+) -> str:
+    """Redact personal identifiers from text before external LLM or Langfuse calls."""
+    if not text:
+        return ""
+    cleaned = _EMAIL_RE.sub("[REDACTED_EMAIL]", text)
+    cleaned = _PHONE_RE.sub("[REDACTED_PHONE]", cleaned)
+    cleaned = _AADHAAR_RE.sub("[REDACTED_ID]", cleaned)
+
+    for value, tag in (
+        [(e, "[REDACTED_EMAIL]") for e in (known_emails or [])]
+        + [(p, "[REDACTED_PHONE]") for p in (known_phones or [])]
+        + [(n, "[REDACTED_NAME]") for n in (known_names or [])]
+    ):
+        if value and len(value.strip()) >= 3:
+            cleaned = re.sub(re.escape(value.strip()), tag, cleaned, flags=re.IGNORECASE)
+    return cleaned
+
+
+def mask_contact(contact: str | None) -> str:
+    """Mask phone or email for audit logs and notification outbox."""
+    if not contact:
+        return "anonymous"
+    val = contact.strip()
+    if "@" in val:
+        local, domain = val.split("@", 1)
+        return f"{local[:2]}***@{domain}"
+    if len(val) >= 4:
+        return f"{'*' * (len(val) - 4)}{val[-4:]}"
+    return "***"
+
+
+def scrub_dict_for_trace(payload: dict[str, Any]) -> dict[str, Any]:
+    """Recursively scrub string values inside a trace payload dictionary."""
+    safe: dict[str, Any] = {}
+    pii_keys = {"full_name", "citizen_name", "phone", "citizen_phone", "email", "citizen_email", "precise_address", "precise_lat", "precise_lng"}
+    for key, val in payload.items():
+        if key in pii_keys:
+            safe[key] = "[REDACTED]"
+        elif isinstance(val, str):
+            safe[key] = scrub_pii(val)
+        elif isinstance(val, dict):
+            safe[key] = scrub_dict_for_trace(val)
+        elif isinstance(val, list):
+            safe[key] = [
+                scrub_dict_for_trace(item)
+                if isinstance(item, dict)
+                else (scrub_pii(item) if isinstance(item, str) else item)
+                for item in val
+            ]
+        else:
+            safe[key] = val
+    return safe
+
