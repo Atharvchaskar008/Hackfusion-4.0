@@ -11,6 +11,7 @@ import {
 import { citizenApi, type CitizenGrievance, type IntakeDraftResponse } from "../api/client";
 import { EvidencePicker } from "../components/EvidencePicker";
 import { LanguageSelector } from "../components/LanguageSelector";
+import { TtsPlayButton } from "../components/TtsPlayButton";
 import { VoiceRecorder } from "../components/VoiceRecorder";
 import { useCitizenAuth } from "../context/CitizenAuthContext";
 import { TRANSLATIONS, type AppLanguage } from "../i18n/translations";
@@ -261,12 +262,17 @@ export function ChatIntakeScreen({
             <Text style={styles.disclaimer}>{draft.advisory_disclaimer}</Text>
           </View>
 
-          {renderTtsButton
-            ? renderTtsButton(
-                `Draft ready. Category ${draft.suggested_subcategory}. Location ${draft.broad_location_locality}, ${draft.broad_location_taluka}.`,
-                language
-              )
-            : null}
+          {renderTtsButton ? (
+            renderTtsButton(
+              `Draft ready. Category ${draft.suggested_subcategory}. Location ${draft.broad_location_locality}, ${draft.broad_location_taluka}.`,
+              language
+            )
+          ) : (
+            <TtsPlayButton
+              text={`Draft ready. Category ${draft.suggested_subcategory}. Location ${draft.broad_location_locality}, ${draft.broad_location_taluka}.`}
+              language={language}
+            />
+          )}
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
 

@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import type { CitizenGrievance } from "../api/client";
+import { TtsPlayButton } from "../components/TtsPlayButton";
 import { TRANSLATIONS, type AppLanguage } from "../i18n/translations";
 
 interface TicketDetailScreenProps {
@@ -58,11 +59,13 @@ export function TicketDetailScreen({
 
         <Text style={styles.sectionLabel}>AI Summary</Text>
         <Text style={styles.bodyText}>{ticket.ai_summary}</Text>
-        {renderTtsButton ? (
-          <View style={styles.ttsWrap}>
-            {renderTtsButton(ticket.ai_summary, language)}
-          </View>
-        ) : null}
+        <View style={styles.ttsWrap}>
+          {renderTtsButton ? (
+            renderTtsButton(ticket.ai_summary, language)
+          ) : (
+            <TtsPlayButton text={ticket.ai_summary} language={language} />
+          )}
+        </View>
 
         <Text style={styles.sectionLabel}>Location & Privacy Precision</Text>
         <Text style={styles.metaText}>
@@ -85,11 +88,13 @@ export function TicketDetailScreen({
               Resolution ({ticket.resolution_actor})
             </Text>
             <Text style={styles.bodyText}>{ticket.resolution_text}</Text>
-            {renderTtsButton ? (
-              <View style={styles.ttsWrap}>
-                {renderTtsButton(ticket.resolution_text, language)}
-              </View>
-            ) : null}
+            <View style={styles.ttsWrap}>
+              {renderTtsButton ? (
+                renderTtsButton(ticket.resolution_text, language)
+              ) : (
+                <TtsPlayButton text={ticket.resolution_text} language={language} />
+              )}
+            </View>
           </View>
         ) : null}
 
