@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Layout, type AdminTab } from "./components/Layout";
 import { api, type Category, type Department, type Grievance } from "./lib/api";
 import { AuthProvider, useAuth } from "./lib/auth";
+import { QueuePage } from "./pages/QueuePage";
 
 function DashboardShell() {
   const { token, officerName, loading: authLoading, error: authError, reauth } = useAuth();
@@ -12,6 +13,7 @@ function DashboardShell() {
   const [refreshing, setRefreshing] = useState(false);
   const [runningDemo, setRunningDemo] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const [selectedTicket, setSelectedTicket] = useState<Grievance | null>(null);
 
   const loadCore = useCallback(async () => {
     if (!token) return;
@@ -101,10 +103,20 @@ function DashboardShell() {
         </div>
       )}
 
-      <div className="p-4 bg-white border border-slate-200 rounded text-xs text-slate-600">
-        Active Tab: <span className="font-semibold text-slate-900">{activeTab}</span> — Loaded{" "}
-        {queue.length} grievances, {categories.length} policy categories, {departments.length} departments.
-      </div>
+      {activeTab === "queue" ? (
+        <QueuePage
+          queue={queue}
+          categories={categories}
+          departments={departments}
+          onSelectTicket={setSelectedTicket}
+        />
+      ) : (
+        <div className="p-4 bg-white border border-slate-200 rounded text-xs text-slate-600">
+          Active Tab: <span className="font-semibold text-slate-900">{activeTab}</span> — Loaded{" "}
+          {queue.length} grievances, {categories.length} policy categories, {departments.length} departments.
+          {selectedTicket && ` Selected: ${selectedTicket.grievance_id}`}
+        </div>
+      )}
     </Layout>
   );
 }
