@@ -119,7 +119,20 @@ function DashboardShell() {
       )}
 
       {selectedTicket && (
-        <TicketDrawer ticket={selectedTicket} onClose={() => setSelectedTicket(null)} />
+        <TicketDrawer
+          ticket={selectedTicket}
+          departments={departments}
+          token={token}
+          onClose={() => setSelectedTicket(null)}
+          onUpdated={(updated) => {
+            setSelectedTicket(updated);
+            setQueue((prev) =>
+              prev.map((item) =>
+                item.grievance_id === updated.grievance_id ? updated : item
+              )
+            );
+          }}
+        />
       )}
     </Layout>
   );
