@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
 from app.db import DatabaseRepository, get_repo
+from app.routers.grievances import router as grievances_router
 from app.routers.media import router as media_router
 from app.routers.reference import router as reference_router
 from app.schemas import DemoTokenRequest, DemoTokenResponse
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
 
     app.include_router(reference_router)
     app.include_router(media_router)
+    app.include_router(grievances_router)
 
     @app.get("/api/health", tags=["system"])
     def health(
