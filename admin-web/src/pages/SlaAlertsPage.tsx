@@ -74,7 +74,7 @@ export function SlaAlertsPage({
   }, [token]);
 
   if (loading) {
-    return <div className="text-xs text-slate-500">Loading Proactive SLA Watchdog &amp; Dispatches...</div>;
+    return <div className="text-xs text-slate-700">Loading Proactive SLA Watchdog &amp; Dispatches...</div>;
   }
 
   const topRiskCategories = Object.entries(stats)
@@ -83,7 +83,7 @@ export function SlaAlertsPage({
 
   return (
     <div className="space-y-6 text-xs">
-      <div className="p-4 bg-white border border-slate-200 rounded-lg space-y-1 text-slate-700">
+      <div className="p-4 bg-white border border-slate-300 rounded-lg space-y-1 text-slate-700">
         <div className="font-bold text-sm text-slate-900">
           Proactive Delay Watchdog, Department Work-Orders &amp; Citizen Updates
         </div>
@@ -100,11 +100,11 @@ export function SlaAlertsPage({
           Cases Likely to Miss Deadline or Escalated ({alerts.length})
         </h2>
         {alerts.length === 0 ? (
-          <div className="p-4 bg-white border border-slate-200 rounded-lg text-slate-500">
+          <div className="p-4 bg-white border border-slate-300 rounded-lg text-slate-700">
             No active delay warnings right now.
           </div>
         ) : (
-          <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+          <div className="bg-white border border-slate-300 rounded-lg divide-y divide-slate-200">
             {alerts.map((g) => {
               const cat = catMap.get(g.category_id);
               const dept = deptMap.get(g.department_id);
@@ -117,12 +117,12 @@ export function SlaAlertsPage({
                   <div className="space-y-0.5 max-w-2xl">
                     <div className="font-bold text-slate-900">
                       {cat?.subcategory || g.category_id}{" "}
-                      <span className="font-mono text-[11px] font-normal text-slate-500">
+                      <span className="font-mono text-[11px] font-normal text-slate-700">
                         ({g.grievance_id} · {g.broad_location_taluka} Taluka)
                       </span>
                     </div>
                     <div className="text-slate-700">{g.ai_summary}</div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-700">
                       Assigned: {dept?.department_name || g.department_id} · {g.assigned_officer}
                     </div>
                   </div>
@@ -154,11 +154,11 @@ export function SlaAlertsPage({
           {topRiskCategories.map(([catId, s]) => {
             const cat = catMap.get(catId);
             return (
-              <div key={catId} className="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+              <div key={catId} className="bg-white border border-slate-300 rounded-lg p-3 space-y-1">
                 <div className="font-bold text-slate-900">
                   {cat?.subcategory || catId}
                 </div>
-                <div className="text-[11px] text-slate-500 font-mono">
+                <div className="text-[11px] text-slate-700 font-mono">
                   {catId} · {cat?.responsible_department || "Department"}
                 </div>
                 <div className="text-slate-700 pt-1">
@@ -168,7 +168,7 @@ export function SlaAlertsPage({
                   </span>{" "}
                   ({s.breached_cases} of {s.resolved_cases} resolved late)
                 </div>
-                <div className="text-slate-500">Avg Resolution: {s.avg_resolution_days} days</div>
+                <div className="text-slate-700">Avg Resolution: {s.avg_resolution_days} days</div>
               </div>
             );
           })}
@@ -181,9 +181,9 @@ export function SlaAlertsPage({
           <h2 className="text-sm font-bold text-slate-900">
             Department Work-Order Webhook Dispatches ({workOrders.length})
           </h2>
-          <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-64 overflow-y-auto">
+          <div className="bg-white border border-slate-300 rounded-lg divide-y divide-slate-200 max-h-64 overflow-y-auto">
             {workOrders.length === 0 ? (
-              <div className="p-4 text-slate-500">No work-orders dispatched yet.</div>
+              <div className="p-4 text-slate-700">No work-orders dispatched yet.</div>
             ) : (
               workOrders.map((w) => {
                 const dept = deptMap.get(w.department_id);
@@ -193,7 +193,7 @@ export function SlaAlertsPage({
                       <div className="font-semibold text-slate-900">
                         {dept?.department_name || w.department_id}
                       </div>
-                      <div className="text-[11px] text-slate-500 font-mono">
+                      <div className="text-[11px] text-slate-700 font-mono">
                         {w.grievance_id} → {w.mock_webhook_id} · Created by {w.created_by}
                       </div>
                     </div>
@@ -211,9 +211,9 @@ export function SlaAlertsPage({
           <h2 className="text-sm font-bold text-slate-900">
             Citizen WhatsApp / Outbox Updates ({notifications.length})
           </h2>
-          <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-64 overflow-y-auto">
+          <div className="bg-white border border-slate-300 rounded-lg divide-y divide-slate-200 max-h-64 overflow-y-auto">
             {notifications.length === 0 ? (
-              <div className="p-4 text-slate-500">No notifications sent yet.</div>
+              <div className="p-4 text-slate-700">No notifications sent yet.</div>
             ) : (
               notifications.map((n) => (
                 <div key={n.id} className="p-2.5 space-y-1">
@@ -221,7 +221,7 @@ export function SlaAlertsPage({
                     <span className="font-mono font-semibold text-slate-900">
                       {n.grievance_id} · {n.channel} ({n.recipient_masked})
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs">
                       {n.status}
                     </span>
                   </div>

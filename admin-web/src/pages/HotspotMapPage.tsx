@@ -28,19 +28,19 @@ export function HotspotMapPage({ token }: HotspotMapPageProps) {
   }, [token]);
 
   if (loading) {
-    return <div className="text-xs text-slate-500">Loading 16-taluka Nanded GIS map...</div>;
+    return <div className="text-xs text-slate-700">Loading 16-taluka Nanded GIS map...</div>;
   }
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="p-4 bg-white border border-slate-200 rounded-lg text-sm text-slate-700">
+      <div className="p-4 bg-white border border-slate-300 rounded-lg text-sm text-slate-700">
         <span className="font-semibold text-slate-900">Nanded District Complaint Map (16 Talukas):</span>{" "}
         Sensitive and identity-protected reports are grouped at the taluka level only. Street-level markers
         are displayed strictly for public infrastructure and civic works issues.
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded overflow-hidden h-[460px]">
+        <div className="lg:col-span-2 bg-white border border-slate-300 rounded overflow-hidden h-[460px]">
           <MapContainer
             center={[19.1383, 77.45]}
             zoom={9}
@@ -106,14 +106,14 @@ export function HotspotMapPage({ token }: HotspotMapPageProps) {
           </MapContainer>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded p-3 overflow-y-auto max-h-[460px]">
+        <div className="bg-white border border-slate-300 rounded p-3 overflow-y-auto max-h-[460px]">
           <h3 className="font-semibold text-slate-900 mb-2">Nanded 16-Taluka Breakdown</h3>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-200">
             {talukas.map((t) => (
               <div key={t.taluka} className="py-2 flex items-center justify-between">
                 <div>
                   <div className="font-medium text-slate-800">{t.taluka}</div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-700">
                     Hist: {t.historical_count} · Live: {t.live_count}
                   </div>
                 </div>

@@ -89,7 +89,7 @@ export function OfficersTeamsPage({
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-slate-300 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <Users className="w-4 h-4 text-emerald-700" />
@@ -102,7 +102,7 @@ export function OfficersTeamsPage({
         </div>
 
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+          <Search className="w-3.5 h-3.5 text-slate-600 absolute left-2.5 top-2.5" />
           <input
             type="text"
             value={search}
@@ -114,7 +114,7 @@ export function OfficersTeamsPage({
       </div>
 
       {feedback && (
-        <div className="p-3 rounded border border-emerald-200 bg-emerald-50 text-emerald-900 font-medium">
+        <div className="p-3 rounded border border-emerald-300 bg-emerald-50 text-emerald-900 font-medium">
           {feedback}
         </div>
       )}
@@ -128,13 +128,13 @@ export function OfficersTeamsPage({
           return (
             <div
               key={d.department_id}
-              className="bg-white border border-slate-200 rounded-lg p-4 space-y-3 flex flex-col justify-between"
+              className="bg-white border border-slate-300 rounded-lg p-4 space-y-3 flex flex-col justify-between"
             >
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="font-bold text-sm text-slate-900">{d.department_name}</div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-700">
                       Dept Code <span className="font-mono">{d.department_id}</span> ·{" "}
                       {d.jurisdiction_type} (16 Nanded Talukas)
                     </div>
@@ -150,7 +150,7 @@ export function OfficersTeamsPage({
                       {openTickets.length} Open Case{openTickets.length === 1 ? "" : "s"}
                     </span>
                     {urgentCount > 0 && (
-                      <div className="text-[10px] font-bold text-rose-700 mt-0.5">
+                      <div className="text-xs font-bold text-rose-700 mt-0.5">
                         {urgentCount} urgent
                       </div>
                     )}
@@ -159,7 +159,7 @@ export function OfficersTeamsPage({
 
                 <p className="text-slate-700 leading-relaxed">{d.service_scope}</p>
 
-                <div className="p-2.5 rounded bg-slate-50 border border-slate-200 space-y-1">
+                <div className="p-2.5 rounded bg-slate-50 border border-slate-300 space-y-1">
                   <div className="flex items-center gap-1.5 font-semibold text-slate-900">
                     <UserCheck className="w-3.5 h-3.5 text-emerald-700" />
                     <span>Primary Duty Desk: {primaryOfficer}</span>
@@ -178,10 +178,10 @@ export function OfficersTeamsPage({
                     {handledCategories.map((c) => (
                       <span
                         key={c.category_id}
-                        className={`px-2 py-0.5 rounded text-[10px] border ${
+                        className={`px-2 py-0.5 rounded text-xs border ${
                           c.sensitive
-                            ? "bg-rose-50 text-rose-800 border-rose-200"
-                            : "bg-slate-50 text-slate-700 border-slate-200"
+                            ? "bg-rose-50 text-rose-800 border-rose-300"
+                            : "bg-slate-50 text-slate-700 border-slate-300"
                         }`}
                       >
                         {c.subcategory} ({c.sla_days}d SLA)
@@ -191,8 +191,8 @@ export function OfficersTeamsPage({
                 )}
 
                 {openTickets.length > 0 && (
-                  <div className="border-t border-slate-100 pt-2 space-y-1">
-                    <div className="text-[10px] font-semibold uppercase text-slate-500">
+                  <div className="border-t border-slate-300 pt-2 space-y-1">
+                    <div className="text-xs font-semibold uppercase text-slate-700">
                       Currently Assigned Open Cases
                     </div>
                     {openTickets.slice(0, 3).map((t) => (
@@ -207,7 +207,7 @@ export function OfficersTeamsPage({
                           {t.ai_summary}
                         </span>
                         <span
-                          className={`px-1.5 py-0.5 rounded border text-[10px] shrink-0 ${
+                          className={`px-1.5 py-0.5 rounded border text-xs shrink-0 ${
                             formatStatusBadge(t.status).className
                           }`}
                         >
@@ -220,7 +220,7 @@ export function OfficersTeamsPage({
               </div>
 
               {/* Quick Allocate Action */}
-              <div className="pt-2 border-t border-slate-100">
+              <div className="pt-2 border-t border-slate-300">
                 {!isAllocating ? (
                   <button
                     type="button"
@@ -236,7 +236,7 @@ export function OfficersTeamsPage({
                     </span>
                   </button>
                 ) : (
-                  <div className="p-3 rounded bg-emerald-50/70 border border-emerald-200 space-y-2">
+                  <div className="p-3 rounded bg-emerald-50/70 border border-emerald-300 space-y-2">
                     <div className="font-semibold text-slate-900">
                       Assign Case to {d.department_name}
                     </div>

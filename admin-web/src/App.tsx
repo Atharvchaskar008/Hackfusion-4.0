@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CommandAssistantBar } from "./components/CommandAssistantBar";
 import { Layout, type AdminTab } from "./components/Layout";
 import { api, type Category, type Department, type Grievance } from "./lib/api";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { exportQueueBriefCsv, needsOfficerDecision } from "./lib/plainEnglish";
 import { AuditLogsPage } from "./pages/AuditLogsPage";
 import { CaseDetailPage } from "./pages/CaseDetailPage";
+import { CommandAssistantPage } from "./pages/CommandAssistantPage";
 import { CommandGuidePage } from "./pages/CommandGuidePage";
 import { CommandOverviewPage } from "./pages/CommandOverviewPage";
 import { DuplicatesPage } from "./pages/DuplicatesPage";
 import { HistoryDatasetPage } from "./pages/HistoryDatasetPage";
 import { HotspotMapPage } from "./pages/HotspotMapPage";
 import { OfficersTeamsPage } from "./pages/OfficersTeamsPage";
+import { OutreachHubPage } from "./pages/OutreachHubPage";
 import { QueuePage } from "./pages/QueuePage";
 import { SlaAlertsPage } from "./pages/SlaAlertsPage";
 
@@ -146,20 +147,13 @@ function DashboardShell() {
       onRunDemo={() => void handleRunDemo()}
       onExportCsv={() => exportQueueBriefCsv(queue, catMap, deptMap)}
     >
-      <CommandAssistantBar
-        token={token}
-        activeGrievanceId={activeTicketId}
-        onOpenTicketId={(id) => setActiveTicketId(id)}
-        onNavigateTab={handleSelectTab}
-      />
-
       {banner && (
-        <div className="mb-4 px-3.5 py-2.5 rounded border border-slate-300 bg-white text-sm text-slate-700 flex items-center justify-between">
+        <div className="mb-4 px-4 py-3 rounded-xl border border-emerald-300 bg-white text-sm font-medium text-slate-900 shadow-xs flex items-center justify-between">
           <span>{banner}</span>
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="text-xs text-slate-400 hover:text-slate-700"
+            className="text-xs font-semibold text-slate-600 hover:text-slate-950"
           >
             Dismiss
           </button>
@@ -187,6 +181,23 @@ function DashboardShell() {
               onSelectTicket={(g) => setActiveTicketId(g.grievance_id)}
               onNavigateTab={handleSelectTab}
               onOpenFilteredQueue={handleOpenFilteredQueue}
+            />
+          )}
+          {activeTab === "assistant" && (
+            <CommandAssistantPage
+              token={token}
+              queue={queue}
+              onOpenTicketId={(id) => setActiveTicketId(id)}
+              onNavigateTab={handleSelectTab}
+            />
+          )}
+          {activeTab === "outreach" && (
+            <OutreachHubPage
+              token={token}
+              queue={queue}
+              categories={categories}
+              departments={departments}
+              onOpenTicketId={(id) => setActiveTicketId(id)}
             />
           )}
           {activeTab === "queue" && (

@@ -63,7 +63,7 @@ export function HistoryDatasetPage({
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-slate-300 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <Database className="w-4 h-4 text-emerald-700" />
@@ -99,9 +99,9 @@ export function HistoryDatasetPage({
 
       {subTab === "history" ? (
         <div className="space-y-3">
-          <div className="bg-white border border-slate-200 rounded p-3 flex flex-wrap items-center gap-2.5">
+          <div className="bg-white border border-slate-300 rounded p-3 flex flex-wrap items-center gap-2.5">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+              <Search className="w-3.5 h-3.5 text-slate-600 absolute left-2.5 top-2" />
               <input
                 type="text"
                 value={queryText}
@@ -137,44 +137,44 @@ export function HistoryDatasetPage({
               ))}
             </select>
 
-            <span className="ml-auto text-slate-500">
+            <span className="ml-auto text-slate-700">
               Showing up to 100 matching records ({history.length} loaded)
             </span>
           </div>
 
           {loading ? (
-            <div className="p-6 text-slate-500">Querying 800-case archive in Supabase...</div>
+            <div className="p-6 text-slate-700">Querying 800-case archive in Supabase...</div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded overflow-x-auto">
+            <div className="bg-white border border-slate-300 rounded overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
+                  <tr className="border-b border-slate-300 bg-slate-50 text-slate-600 uppercase text-[11px]">
                     <th className="p-3">Past Case &amp; Issue</th>
                     <th className="p-3">Complaint Summary</th>
                     <th className="p-3">How It Was Resolved</th>
                     <th className="p-3">Area &amp; SLA</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200">
                   {history.map((h) => (
                     <tr key={h.grievance_id} className="align-top hover:bg-slate-50">
                       <td className="p-3 whitespace-nowrap">
                         <div className="font-mono font-semibold text-slate-900">{h.grievance_id}</div>
                         <div className="text-[11px] text-slate-700 mt-0.5">{h.subcategory}</div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-xs text-slate-700">
                           {deptMap.get(h.department_id)?.department_name || h.department_id}
                         </div>
                       </td>
                       <td className="p-3 max-w-xs text-slate-800">{h.complaint_text}</td>
                       <td className="p-3 max-w-xs">
-                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-medium text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-medium text-xs">
                           {h.status} · {h.resolution_actor}
                         </span>
                         <div className="text-slate-700 mt-1">
                           {h.resolution_text || "No resolution text logged."}
                         </div>
                         {h.citizen_feedback && (
-                          <div className="text-[11px] text-slate-500 mt-0.5">
+                          <div className="text-[11px] text-slate-700 mt-0.5">
                             Citizen feedback: {h.citizen_feedback}
                           </div>
                         )}
@@ -183,7 +183,7 @@ export function HistoryDatasetPage({
                         <div>
                           {h.broad_location_locality}, {h.broad_location_taluka}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-slate-700">
                           {h.sla_days}-day SLA · {h.submission_date}
                         </div>
                       </td>
@@ -195,48 +195,48 @@ export function HistoryDatasetPage({
           )}
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded overflow-x-auto">
+        <div className="bg-white border border-slate-300 rounded overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
+              <tr className="border-b border-slate-300 bg-slate-50 text-slate-600 uppercase text-[11px]">
                 <th className="p-3">Category &amp; Issue</th>
                 <th className="p-3">Department &amp; Default Officer</th>
                 <th className="p-3">SLA &amp; Priority</th>
                 <th className="p-3">Safety &amp; Auto-Close Rule</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200">
               {categories.map((c) => (
                 <tr key={c.category_id} className="align-top hover:bg-slate-50">
                   <td className="p-3">
                     <div className="font-semibold text-slate-900">
                       {c.subcategory}{" "}
-                      <span className="font-mono text-[11px] text-slate-500">({c.category_id})</span>
+                      <span className="font-mono text-[11px] text-slate-700">({c.category_id})</span>
                     </div>
-                    <div className="text-[11px] text-slate-500">{c.category}</div>
+                    <div className="text-[11px] text-slate-700">{c.category}</div>
                   </td>
                   <td className="p-3">
                     <div className="font-medium text-slate-800">{c.responsible_department}</div>
-                    <div className="text-[11px] text-slate-500">{c.default_assignee}</div>
+                    <div className="text-[11px] text-slate-700">{c.default_assignee}</div>
                   </td>
                   <td className="p-3 whitespace-nowrap">
                     <div className="font-semibold text-slate-900">{c.sla_days} day(s)</div>
-                    <div className="text-[11px] text-slate-500">Default: {c.default_priority}</div>
+                    <div className="text-[11px] text-slate-700">Default: {c.default_priority}</div>
                   </td>
                   <td className="p-3 max-w-sm">
                     <div className="flex flex-wrap gap-1 mb-1">
                       {c.sensitive && (
-                        <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 font-semibold text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 font-semibold text-xs">
                           Sensitive
                         </span>
                       )}
                       {c.identity_hiding && (
-                        <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 font-semibold text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 font-semibold text-xs">
                           Identity Hidden
                         </span>
                       )}
                       <span
-                        className={`px-1.5 py-0.5 rounded font-semibold text-[10px] ${
+                        className={`px-1.5 py-0.5 rounded font-semibold text-xs ${
                           c.auto_resolution_allowed
                             ? "bg-emerald-100 text-emerald-900"
                             : "bg-amber-100 text-amber-900"

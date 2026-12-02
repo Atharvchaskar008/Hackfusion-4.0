@@ -34,7 +34,7 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="p-4 bg-white border border-slate-200 rounded-lg space-y-1 text-slate-700">
+      <div className="p-4 bg-white border border-slate-300 rounded-lg space-y-1 text-slate-700">
         <div className="font-bold text-base text-slate-900">
           Verified Action Ledger (Officer &amp; Automated Decisions)
         </div>
@@ -44,7 +44,7 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
         </p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-slate-300 rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {chainValid ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold">
@@ -57,7 +57,7 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
               Audit Chain Mismatch Detected
             </span>
           )}
-          <span className="text-slate-500">Entries: {logs.length}</span>
+          <span className="text-slate-700">Entries: {logs.length}</span>
         </div>
 
         <input
@@ -70,16 +70,16 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
       </div>
 
       {loading ? (
-        <div className="text-slate-500">Loading audit history...</div>
+        <div className="text-slate-700">Loading audit history...</div>
       ) : logs.length === 0 ? (
-        <div className="p-8 bg-white border border-slate-200 rounded-lg text-center text-slate-500">
+        <div className="p-8 bg-white border border-slate-300 rounded-lg text-center text-slate-700">
           No audit entries logged yet.
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+        <div className="bg-white border border-slate-300 rounded-lg overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase text-[11px]">
+              <tr className="border-b border-slate-300 bg-slate-50 text-slate-600 uppercase text-[11px]">
                 <th className="p-3"># / Ticket</th>
                 <th className="p-3">Who Took Action</th>
                 <th className="p-3">What Happened (Plain English)</th>
@@ -87,20 +87,20 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
                 <th className="p-3">SHA-256 Proof</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200">
               {logs.map((entry) => (
                 <tr key={entry.id} className="align-top hover:bg-slate-50">
                   <td className="p-3 whitespace-nowrap">
                     <div className="font-mono font-semibold text-slate-900">
                       {entry.grievance_id}
                     </div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-xs text-slate-600">
                       #{entry.id} · {new Date(entry.created_at).toLocaleString()}
                     </div>
                   </td>
                   <td className="p-3 whitespace-nowrap">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                      className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
                         entry.actor === "AI_SYSTEM"
                           ? "bg-indigo-100 text-indigo-800"
                           : entry.actor === "HUMAN_OFFICER"
@@ -111,7 +111,7 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
                       {entry.actor}
                     </span>
                     <div className="text-slate-800 font-medium mt-1">{entry.agent_or_user_name}</div>
-                    <div className="text-[10px] text-slate-500">
+                    <div className="text-xs text-slate-700">
                       {formatActorPlain(entry.actor)}
                       {entry.model_name ? ` (${entry.model_name})` : ""}
                       {typeof entry.confidence_score === "number"
@@ -121,12 +121,12 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
                   </td>
                   <td className="p-3 max-w-sm text-slate-800 leading-relaxed">
                     <div className="font-semibold text-slate-900">{entry.decision_summary}</div>
-                    <div className="text-[10px] font-mono text-slate-400 mt-0.5">{entry.action}</div>
+                    <div className="text-xs font-mono text-slate-600 mt-0.5">{entry.action}</div>
                   </td>
                   <td className="p-3 max-w-[220px] text-[11px] text-slate-600 break-words">
                     {entry.policy_rule_applied}
                   </td>
-                  <td className="p-3 font-mono text-[10px] text-slate-500 whitespace-nowrap">
+                  <td className="p-3 font-mono text-xs text-slate-700 whitespace-nowrap">
                     {entry.entry_hash.slice(0, 14)}...
                   </td>
                 </tr>

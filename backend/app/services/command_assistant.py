@@ -16,6 +16,8 @@ from app.security import scrub_pii
 
 _VALID_TABS = {
     "overview",
+    "assistant",
+    "outreach",
     "queue",
     "teams",
     "duplicates",
@@ -158,6 +160,7 @@ def answer_command_query(
     *,
     question: str,
     active_grievance_id: str | None = None,
+    history: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Answer an officer's natural-language question using live DB & official datasets."""
     clean_q = scrub_pii(question.strip())
@@ -310,6 +313,12 @@ def answer_command_query(
         ],
     }
 
+    clean_history = [
+        {"role": t.get("role", "user"), "content": scrub_pii(str(t.get("content", "")))[:600]}
+        for t in (history or [])[-8:]
+        if t.get("content")
+    ]
+
     prompt = f"""
 You are the Operations Briefing Assistant inside the Nivaran District Grievance Command Centre (Nanded District).
 Answer the supervising officer's question clearly and directly using ONLY the verified database/dataset facts below.
@@ -324,8 +333,11 @@ Return strict JSON:
 {{
   "answer": "clear plain-text answer (2-5 sentences or tight bullet points)",
   "referenced_grievance_ids": ["list of exact GRV-... IDs mentioned or directly relevant, max 6"],
-  "suggested_tab": "one of overview|queue|teams|duplicates|sla|map|history|audit|guide or null"
+  "suggested_tab": "one of overview|assistant|outreach|queue|teams|duplicates|sla|map|history|audit|guide or null"
 }}
+
+Recent Conversation Turns:
+{json.dumps(clean_history, ensure_ascii=False)}
 
 Officer Question: {clean_q}
 

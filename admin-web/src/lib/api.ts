@@ -139,6 +139,24 @@ export interface FullTicketDossier {
   } | null;
 }
 
+export interface OutreachStatusResponse {
+  notification_mode: string;
+  whatsapp_configured: boolean;
+  twilio_configured: boolean;
+  elevenlabs_configured: boolean;
+  recent_notifications: NotificationOutboxItem[];
+}
+
+export interface VoicePreviewResponse {
+  grievance_id: string;
+  protected_mode: boolean;
+  department_name: string;
+  call_script: string;
+  whatsapp_preview: string;
+  masked_phone: string | null;
+  masked_email: string | null;
+}
+
 export interface CommandAssistantResponse {
   answer: string;
   referenced_grievance_ids: string[];
@@ -448,9 +466,44 @@ export const api = {
       { method: "POST", body: JSON.stringify(payload) }
     ),
 
+  getOutreachStatus: (token: string) =>
+    request<OutreachStatusResponse>("/api/admin/outreach-status", token),
+
+  getVoicePreview: (token: string, grievanceId: string, customMessage?: string) => {
+    const qs = customMessage?.trim()
+      ? `?custom_message=${encodeURIComponent(customMessage.trim())}`
+      : "";
+    return request<VoicePreviewResponse>(
+      `/api/admin/grievances/${grievanceId}/voice-preview${qs}`,
+      token
+    );
+  },
+
+  synthesizeVoiceAudio: async (
+    token: string,
+    payload: { text: string; language?: "en" | "mr" | "hi" }
+  ): Promise<Blob> => {
+    const res = await fetch(`${API_BASE_URL}/api/tts`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ text: payload.text, language: payload.language || "en" }),
+    });
+    if (!res.ok) {
+      throw new Error((await res.text()) || `TTS HTTP ${res.status}`);
+    }
+    return await res.blob();
+  },
+
   askAssistant: (
     token: string,
-    payload: { question: string; active_grievance_id?: string | null }
+    payload: {
+      question: string;
+      active_grievance_id?: string | null;
+      history?: Array<{ role: "user" | "assistant"; content: string }>;
+    }
   ) =>
     request<CommandAssistantResponse>("/api/admin/assistant", token, {
       method: "POST",

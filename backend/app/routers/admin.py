@@ -19,6 +19,10 @@ from app.services.command_assistant import answer_command_query
 from app.services.embedding_service import EmbeddingService
 from app.services.gemini_service import GeminiService
 from app.services.geo_service import NANDED_TALUKA_CENTROIDS
+from app.services.notification_service import (
+    build_autonomous_call_script,
+    build_safe_notification_body,
+)
 from app.services.webhook_service import dispatch_department_work_order
 
 router = APIRouter(prefix="/api", tags=["admin"])
@@ -128,6 +132,67 @@ def get_full_ticket_dossier(
     }
 
 
+@router.get("/admin/outreach-status")
+def get_outreach_status(
+    _officer: AuthenticatedUser = Depends(require_officer),
+    cfg: Settings = Depends(get_settings),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> dict:
+    """Return channel configuration status & recent outreach logs without exposing secrets."""
+    live_mode = cfg.notification_mode.lower() == "live"
+    return {
+        "notification_mode": cfg.notification_mode,
+        "whatsapp_configured": bool(
+            live_mode and cfg.whatsapp_access_token and cfg.whatsapp_phone_number_id
+        ),
+        "twilio_configured": bool(
+            live_mode
+            and cfg.twilio_account_sid
+            and cfg.twilio_auth_token
+            and cfg.twilio_from_number
+        ),
+        "elevenlabs_configured": cfg.has_elevenlabs,
+        "recent_notifications": repo.list_notifications()[:50],
+    }
+
+
+@router.get("/admin/grievances/{grievance_id}/voice-preview")
+def preview_autonomous_voice_call(
+    grievance_id: str,
+    custom_message: str | None = Query(default=None),
+    _officer: AuthenticatedUser = Depends(require_officer),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> dict:
+    """Return the spoken call script and text preview for the Autonomous Calling Agent."""
+    g = repo.get_grievance(grievance_id)
+    if not g:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grievance not found")
+    dept = repo.get_department(g["department_id"])
+    dept_name = dept["department_name"] if dept else g["department_id"]
+    vault = repo.get_citizen_vault(str(g["vault_id"])) if g.get("vault_id") else None
+    protected = bool(g.get("identity_hiding") or g.get("sensitive"))
+    call_script = build_autonomous_call_script(
+        grievance=g,
+        department_name=dept_name,
+        custom_message=custom_message,
+    )
+    short_msg = build_safe_notification_body(
+        grievance_id=grievance_id,
+        status=g["status"],
+        identity_hiding=protected,
+        department_name=dept_name,
+    )
+    return {
+        "grievance_id": grievance_id,
+        "protected_mode": protected,
+        "department_name": dept_name,
+        "call_script": call_script,
+        "whatsapp_preview": short_msg,
+        "masked_phone": mask_contact(vault.get("phone")) if vault and vault.get("phone") else None,
+        "masked_email": mask_contact(vault.get("email")) if vault and vault.get("email") else None,
+    }
+
+
 @router.post("/admin/assistant")
 def query_command_assistant(
     body: CommandAssistantRequest,
@@ -135,12 +200,13 @@ def query_command_assistant(
     cfg: Settings = Depends(get_settings),
     repo: DatabaseRepository = Depends(get_repo),
 ) -> dict:
-    """Natural-language Command Arena bar querying live queue, teams, precedents & rules."""
+    """Conversational Command Assistant querying live queue, teams, precedents & rules."""
     return answer_command_query(
         repo,
         cfg,
         question=body.question,
         active_grievance_id=body.active_grievance_id,
+        history=[t.model_dump() for t in body.history],
     )
 
 

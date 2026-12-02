@@ -8,6 +8,7 @@ import {
   Send,
   ShieldAlert,
   UserCheck,
+  Volume2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import {
@@ -61,8 +62,10 @@ export function CaseDetailPage({
   const [resolutionText, setResolutionText] = useState("");
   const [afterImageUrl, setAfterImageUrl] = useState("");
 
-  const [selectedChannels, setSelectedChannels] = useState<OutreachChannel[]>(["whatsapp"]);
+  const [selectedChannels, setSelectedChannels] = useState<OutreachChannel[]>(["whatsapp", "voice_call"]);
   const [customOutreachMsg, setCustomOutreachMsg] = useState("");
+  const [callPreviewUrl, setCallPreviewUrl] = useState<string | null>(null);
+  const [callPreviewText, setCallPreviewText] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
@@ -204,9 +207,26 @@ export function CaseDetailPage({
     }
   };
 
+  const handlePreviewVoiceCall = async () => {
+    if (!dossier) return;
+    setBusy(true);
+    setActionMsg(null);
+    try {
+      const vp = await api.getVoicePreview(token, dossier.grievance.grievance_id, customOutreachMsg);
+      setCallPreviewText(vp.call_script);
+      const blob = await api.synthesizeVoiceAudio(token, { text: vp.call_script, language: "en" });
+      if (callPreviewUrl) URL.revokeObjectURL(callPreviewUrl);
+      setCallPreviewUrl(URL.createObjectURL(blob));
+    } catch (err) {
+      setActionMsg(err instanceof Error ? err.message : "Could not preview voice script");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (loading) {
     return (
-      <div className="bg-white border border-slate-200 rounded-lg p-8 text-sm text-slate-600">
+      <div className="bg-white border border-slate-300 rounded-lg p-8 text-sm text-slate-600">
         Loading complete case file for {grievanceId}...
       </div>
     );
@@ -223,7 +243,7 @@ export function CaseDetailPage({
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Cases</span>
         </button>
-        <div className="p-4 rounded border border-rose-200 bg-rose-50 text-sm text-rose-800">
+        <div className="p-4 rounded border border-rose-300 bg-rose-50 text-sm text-rose-800">
           {loadError || "Ticket not found"}
         </div>
       </div>
@@ -249,62 +269,63 @@ export function CaseDetailPage({
   const mediaSrc = g.image_url?.startsWith("/uploads/") ? `${API_BASE_URL}${g.image_url}` : g.image_url;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 text-slate-900">
       {/* Top Navigation & Prominent Case Title */}
-      <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
+      <div className="bg-white border border-slate-300 rounded-2xl p-5 shadow-sm space-y-3">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 hover:text-emerald-800"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-4 h-4" />
           <span>Back to Active Cases</span>
         </button>
 
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl font-bold text-slate-900">
+              <h1 className="text-2xl font-bold text-slate-950">
                 {cat?.subcategory || g.category_id}
               </h1>
-              <span className={`px-2.5 py-0.5 rounded border text-xs font-semibold ${badge.className}`}>
+              <span className={`px-2.5 py-0.5 rounded-md border text-xs font-semibold ${badge.className}`}>
                 {badge.label}
               </span>
               {g.sensitive && (
-                <span className="px-2.5 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-200 text-xs font-semibold">
+                <span className="px-2.5 py-0.5 rounded-md bg-rose-100 text-rose-950 border border-rose-300 text-xs font-semibold">
                   Sensitive · Human Review Mandatory
                 </span>
               )}
             </div>
-            <div className="text-sm text-slate-600">
-              {loc.headline} · <span className="text-slate-500">{loc.privacyNote}</span>
+            <div className="text-sm text-slate-800">
+              <span className="font-semibold">{loc.headline}</span> ·{" "}
+              <span className="text-slate-700">{loc.privacyNote}</span>
             </div>
-            <div className="text-xs text-slate-500">
-              Ticket <span className="font-mono font-semibold text-slate-700">{g.grievance_id}</span> ·
+            <div className="text-xs text-slate-700">
+              Ticket <span className="font-mono font-bold text-slate-950">{g.grievance_id}</span> ·
               Filed in {formatLanguagePlain(g.original_language)} ·{" "}
               {new Date(g.created_at).toLocaleString()} · Handler:{" "}
-              <span className="font-medium text-slate-800">{formatActorPlain(g.resolution_actor)}</span>
+              <span className="font-semibold text-slate-900">{formatActorPlain(g.resolution_actor)}</span>
             </div>
           </div>
 
           <div className="text-right space-y-1.5">
-            <div className={`inline-block px-3 py-1 rounded text-xs font-semibold ${sla.toneClass}`}>
+            <div className={`inline-block px-3 py-1.5 rounded-lg text-xs font-bold ${sla.toneClass}`}>
               {sla.headline}
             </div>
-            <div className="text-xs text-slate-500">{sla.detail}</div>
+            <div className="text-xs font-medium text-slate-700">{sla.detail}</div>
           </div>
         </div>
 
-        <div className="p-3 rounded bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 shrink-0" />
+        <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-medium text-amber-950 flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 shrink-0 text-amber-800" />
           <span>
-            AI summaries, precedent matches, delay forecasts, and photo checks are advisory only, not
+            Automated summaries, precedent matches, delay forecasts, and photo checks are advisory only, not
             verified facts.
           </span>
         </div>
 
         {actionMsg && (
-          <div className="p-3 rounded bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 font-medium">
+          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-sm text-emerald-950 font-semibold">
             {actionMsg}
           </div>
         )}
@@ -315,25 +336,25 @@ export function CaseDetailPage({
         {/* LEFT 2/3: Complaint Record, Resolution Form, Outreach, Precedents, Audit */}
         <div className="lg:col-span-2 space-y-5">
           {/* 1. Complaint & Case Summary */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
+          <section className="bg-white border border-slate-300 rounded-lg p-5 space-y-3">
             <h2 className="text-base font-bold text-slate-900">What Happened</h2>
             <p className="text-sm text-slate-800 leading-relaxed">
               {buildTicketStory(g, cat || undefined, dept || undefined)}
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-              <div className="p-3 rounded bg-slate-50 border border-slate-200 space-y-1">
-                <div className="text-xs font-semibold text-slate-500">Citizen Complaint Text</div>
+              <div className="p-3 rounded bg-slate-50 border border-slate-300 space-y-1">
+                <div className="text-xs font-semibold text-slate-700">Citizen Complaint Text</div>
                 <div className="text-sm text-slate-900">{g.english_complaint_text}</div>
                 {g.raw_complaint_text !== g.english_complaint_text && (
-                  <div className="text-xs text-slate-500 pt-1">
+                  <div className="text-xs text-slate-700 pt-1">
                     Original ({formatLanguagePlain(g.original_language)}): {g.raw_complaint_text}
                   </div>
                 )}
               </div>
 
-              <div className="p-3 rounded bg-slate-50 border border-slate-200 space-y-1">
-                <div className="text-xs font-semibold text-slate-500">Officer Briefing Note</div>
+              <div className="p-3 rounded bg-slate-50 border border-slate-300 space-y-1">
+                <div className="text-xs font-semibold text-slate-700">Officer Briefing Note</div>
                 <div className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
                   {g.ai_explanation}
                 </div>
@@ -341,20 +362,20 @@ export function CaseDetailPage({
             </div>
 
             {g.dispute_reason && (
-              <div className="p-3.5 rounded bg-purple-50 border border-purple-200 text-sm text-purple-900">
+              <div className="p-3.5 rounded bg-purple-50 border border-purple-300 text-sm text-purple-900">
                 <span className="font-bold">Citizen Dispute #{g.dispute_count}:</span>{" "}
                 {g.dispute_reason}
               </div>
             )}
 
             {mediaSrc && (
-              <div className="p-3 rounded border border-slate-200 space-y-1.5">
+              <div className="p-3 rounded border border-slate-300 space-y-1.5">
                 <div className="text-xs font-semibold text-slate-600">Attached Photo Evidence</div>
                 {g.image_url?.startsWith("/uploads/") ? (
                   <img
                     src={mediaSrc}
                     alt="Uploaded complaint evidence"
-                    className="max-h-56 rounded border border-slate-200"
+                    className="max-h-56 rounded border border-slate-300"
                   />
                 ) : (
                   <div className="text-xs font-mono text-slate-600">{g.image_url}</div>
@@ -367,7 +388,7 @@ export function CaseDetailPage({
           </section>
 
           {/* 2. Answer & Resolve Case */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
+          <section className="bg-white border border-slate-300 rounded-lg p-5 space-y-3">
             <h2 className="text-base font-bold text-slate-900">
               Official Answer &amp; Case Status Update
             </h2>
@@ -423,7 +444,7 @@ export function CaseDetailPage({
             />
 
             {g.ai_verification_assessment && (
-              <div className="p-2.5 rounded bg-sky-50 border border-sky-200 text-xs text-sky-900">
+              <div className="p-2.5 rounded bg-sky-50 border border-sky-300 text-xs text-sky-900">
                 {g.ai_verification_assessment}
               </div>
             )}
@@ -438,19 +459,19 @@ export function CaseDetailPage({
             </button>
           </section>
 
-          {/* 3. Direct Multi-Channel Citizen Outreach (WhatsApp, Twilio SMS, Twilio Call, Email) */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
+          {/* 3. Direct Multi-Channel Citizen Outreach (WhatsApp, Twilio SMS, Autonomous Voice Call, Email) */}
+          <section className="bg-white border border-slate-300 rounded-2xl p-5 shadow-sm space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-slate-900">
-                Send Citizen Status Update (WhatsApp / Twilio SMS / Voice Call)
+              <h2 className="text-base font-bold text-slate-950">
+                WhatsApp, Twilio SMS &amp; Autonomous Voice Call
               </h2>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs font-semibold text-slate-700">
                 Contact: {vault.masked_phone || "No phone"} · {vault.masked_email || "No email"}
               </span>
             </div>
 
             {g.identity_hiding && (
-              <div className="p-2.5 rounded bg-rose-50 border border-rose-200 text-xs text-rose-900">
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs font-medium text-rose-950">
                 Privacy Lock Active: Because this is an identity-protected case, outgoing WhatsApp/SMS/Voice
                 messages only state the ticket ID and status—custom complaint details are withheld automatically.
               </div>
@@ -461,7 +482,7 @@ export function CaseDetailPage({
                 [
                   { id: "whatsapp", label: "WhatsApp Update", icon: MessageSquare },
                   { id: "sms", label: "Twilio SMS", icon: Send },
-                  { id: "voice_call", label: "Twilio Voice Call", icon: PhoneCall },
+                  { id: "voice_call", label: "Autonomous Voice Call", icon: PhoneCall },
                   { id: "email", label: "Email Update", icon: Mail },
                 ] as const
               ).map(({ id, label, icon: Icon }) => {
@@ -471,10 +492,10 @@ export function CaseDetailPage({
                     key={id}
                     type="button"
                     onClick={() => toggleChannel(id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-semibold ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold ${
                       active
                         ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                        : "bg-white text-slate-800 border-slate-300 hover:bg-slate-100"
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -494,32 +515,52 @@ export function CaseDetailPage({
                   ? "Custom message disabled on protected cases to protect citizen safety"
                   : "Optional custom update note (e.g. Repair team arriving tomorrow at 10 AM)..."
               }
-              className="w-full border border-slate-300 rounded px-3 py-2 text-sm bg-white disabled:bg-slate-100"
+              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 bg-white disabled:bg-slate-100"
             />
 
-            <button
-              type="button"
-              disabled={busy || selectedChannels.length === 0}
-              onClick={() => void handleSendOutreach()}
-              className="px-4 py-2 rounded bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-50"
-            >
-              Send Status Update ({selectedChannels.length} channel{selectedChannels.length === 1 ? "" : "s"})
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={busy || selectedChannels.length === 0}
+                onClick={() => void handleSendOutreach()}
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-50"
+              >
+                Send Status Update ({selectedChannels.length} channel{selectedChannels.length === 1 ? "" : "s"})
+              </button>
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handlePreviewVoiceCall()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-emerald-700 bg-emerald-50 text-emerald-950 text-xs font-bold hover:bg-emerald-100 disabled:opacity-50"
+              >
+                <Volume2 className="w-4 h-4" />
+                <span>Hear Autonomous Call Script</span>
+              </button>
+            </div>
+
+            {callPreviewText && (
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-300 space-y-2">
+                <div className="text-xs font-bold text-slate-800">Spoken Call Script Preview:</div>
+                <div className="text-xs text-slate-900 leading-relaxed">&ldquo;{callPreviewText}&rdquo;</div>
+                {callPreviewUrl && <audio controls autoPlay src={callPreviewUrl} className="w-full h-9" />}
+              </div>
+            )}
           </section>
 
           {/* 4. Matched Past Cases from 800-Row History */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
+          <section className="bg-white border border-slate-300 rounded-lg p-5 space-y-3">
             <h2 className="text-base font-bold text-slate-900">
               Similar Past Cases from the 800-Record Dataset ({precedents.length})
             </h2>
             {precedents.length === 0 ? (
-              <div className="text-sm text-slate-500">No historical precedents linked to this case.</div>
+              <div className="text-sm text-slate-700">No historical precedents linked to this case.</div>
             ) : (
               <div className="space-y-3">
                 {precedents.map((p) => (
                   <div
                     key={p.grievance_id}
-                    className="p-3.5 rounded border border-slate-200 bg-slate-50 space-y-2"
+                    className="p-3.5 rounded border border-slate-300 bg-slate-50 space-y-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-semibold text-slate-900">
@@ -549,7 +590,7 @@ export function CaseDetailPage({
                       <span className="font-semibold">Past complaint:</span> {p.complaint_text}
                     </div>
                     {p.resolution_text && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-800 bg-white p-2 rounded border border-slate-200">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-800 bg-white p-2 rounded border border-slate-300">
                         <span>
                           <span className="font-semibold">Past resolution ({p.resolution_actor}):</span>{" "}
                           {p.resolution_text}
@@ -570,25 +611,25 @@ export function CaseDetailPage({
           </section>
 
           {/* 5. Work Orders, Outreach Log & Case Timeline */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+          <section className="bg-white border border-slate-300 rounded-lg p-5 space-y-4">
             <h2 className="text-base font-bold text-slate-900">
               Complete Activity, Work-Orders &amp; Communication Log
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded border border-slate-200 space-y-2">
+              <div className="p-3 rounded border border-slate-300 space-y-2">
                 <div className="font-semibold text-slate-800">
                   Department Work-Orders ({workOrders.length})
                 </div>
                 {workOrders.length === 0 ? (
-                  <div className="text-slate-500">None logged yet.</div>
+                  <div className="text-slate-700">None logged yet.</div>
                 ) : (
                   workOrders.map((w) => (
-                    <div key={w.work_order_id} className="p-2 rounded bg-slate-50 border border-slate-100">
+                    <div key={w.work_order_id} className="p-2 rounded bg-slate-50 border border-slate-300">
                       <div className="font-mono font-semibold text-slate-900">
                         {w.mock_webhook_id} · {w.dispatch_status}
                       </div>
-                      <div className="text-slate-500">
+                      <div className="text-slate-700">
                         {w.created_by} · {new Date(w.created_at).toLocaleString()}
                       </div>
                     </div>
@@ -596,15 +637,15 @@ export function CaseDetailPage({
                 )}
               </div>
 
-              <div className="p-3 rounded border border-slate-200 space-y-2">
+              <div className="p-3 rounded border border-slate-300 space-y-2">
                 <div className="font-semibold text-slate-800">
                   Citizen Notifications Sent ({notifications.length})
                 </div>
                 {notifications.length === 0 ? (
-                  <div className="text-slate-500">None sent yet.</div>
+                  <div className="text-slate-700">None sent yet.</div>
                 ) : (
                   notifications.map((n) => (
-                    <div key={n.id} className="p-2 rounded bg-slate-50 border border-slate-100 space-y-0.5">
+                    <div key={n.id} className="p-2 rounded bg-slate-50 border border-slate-300 space-y-0.5">
                       <div className="font-mono font-semibold text-slate-900">
                         {n.channel} · {n.recipient_masked} · {n.status}
                       </div>
@@ -620,15 +661,15 @@ export function CaseDetailPage({
                 <Clock className="w-3.5 h-3.5" />
                 <span>Chronological Audit Trail ({auditLogs.length} Events)</span>
               </div>
-              <div className="border-l-2 border-slate-200 pl-3 space-y-2.5 text-xs">
+              <div className="border-l-2 border-slate-300 pl-3 space-y-2.5 text-xs">
                 {auditLogs.map((ev) => (
                   <div key={ev.id} className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-slate-900">{ev.agent_or_user_name}</span>
-                      <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px]">
+                      <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs">
                         {ev.actor}
                       </span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-xs text-slate-600">
                         {new Date(ev.created_at).toLocaleString()}
                       </span>
                     </div>
@@ -643,16 +684,16 @@ export function CaseDetailPage({
         {/* RIGHT 1/3: Team Allocation, Policy Gate, Privacy Vault, Category Benchmarks, Cluster, Trace */}
         <div className="space-y-4 text-xs">
           {/* Team Allocation */}
-          <section className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+          <section className="bg-white border border-slate-300 rounded-lg p-4 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
               <UserCheck className="w-4 h-4 text-emerald-700" />
               <span>Team &amp; Officer Assignment</span>
             </h3>
             {dept && (
-              <div className="p-2.5 rounded bg-slate-50 border border-slate-200 space-y-1">
+              <div className="p-2.5 rounded bg-slate-50 border border-slate-300 space-y-1">
                 <div className="font-semibold text-slate-900">{dept.department_name}</div>
                 <div className="text-slate-600">{dept.service_scope}</div>
-                <div className="text-[11px] text-slate-500 font-mono">
+                <div className="text-[11px] text-slate-700 font-mono">
                   {dept.mock_webhook_id} · {dept.contact_email_demo}
                 </div>
               </div>
@@ -718,13 +759,13 @@ export function CaseDetailPage({
           </section>
 
           {/* Policy Rule */}
-          <section className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
+          <section className="bg-white border border-slate-300 rounded-lg p-4 space-y-2">
             <h3 className="text-sm font-bold text-slate-900">Policy Rule Applied</h3>
             <p className="text-slate-800 leading-relaxed">
               {explainPolicyInPlainEnglish(g, cat || undefined)}
             </p>
             {cat && (
-              <div className="p-2.5 rounded bg-slate-50 border border-slate-200 text-[11px] space-y-1 text-slate-600">
+              <div className="p-2.5 rounded bg-slate-50 border border-slate-300 text-[11px] space-y-1 text-slate-600">
                 <div>
                   <span className="font-semibold text-slate-800">Dataset Rule:</span> {cat.category_id} ·
                   SLA {cat.sla_days}d · Default {cat.default_priority}
@@ -739,31 +780,31 @@ export function CaseDetailPage({
 
           {/* Category Historical Benchmark */}
           {catStats && (
-            <section className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
+            <section className="bg-white border border-slate-300 rounded-lg p-4 space-y-2">
               <h3 className="text-sm font-bold text-slate-900">
                 800-Row Benchmark ({g.category_id})
               </h3>
               <div className="grid grid-cols-2 gap-2">
-                <div className="p-2 rounded bg-slate-50 border border-slate-100">
-                  <div className="text-slate-500 text-[10px]">Delay Rate</div>
+                <div className="p-2 rounded bg-slate-50 border border-slate-300">
+                  <div className="text-slate-700 text-xs">Delay Rate</div>
                   <div className="font-bold text-base text-rose-700">
                     {(catStats.breach_rate * 100).toFixed(0)}%
                   </div>
                 </div>
-                <div className="p-2 rounded bg-slate-50 border border-slate-100">
-                  <div className="text-slate-500 text-[10px]">Avg Days</div>
+                <div className="p-2 rounded bg-slate-50 border border-slate-300">
+                  <div className="text-slate-700 text-xs">Avg Days</div>
                   <div className="font-bold text-base text-slate-900">
                     {catStats.avg_resolution_days}d
                   </div>
                 </div>
                 <div className="p-2 rounded bg-emerald-50 border border-emerald-100">
-                  <div className="text-emerald-800 text-[10px]">Past Satisfied</div>
+                  <div className="text-emerald-800 text-xs">Past Satisfied</div>
                   <div className="font-bold text-sm text-emerald-900">
                     {catStats.satisfied_cases ?? "—"}
                   </div>
                 </div>
                 <div className="p-2 rounded bg-amber-50 border border-amber-100">
-                  <div className="text-amber-800 text-[10px]">Past Dissatisfied</div>
+                  <div className="text-amber-800 text-xs">Past Dissatisfied</div>
                   <div className="font-bold text-sm text-amber-900">
                     {catStats.not_satisfied_cases ?? "—"}
                   </div>
@@ -774,7 +815,7 @@ export function CaseDetailPage({
 
           {/* Duplicate Siblings */}
           {cluster && (
-            <section className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
+            <section className="bg-white border border-slate-300 rounded-lg p-4 space-y-2">
               <h3 className="text-sm font-bold text-slate-900">
                 Linked Duplicate Reports ({cluster.tickets.length})
               </h3>
@@ -788,7 +829,7 @@ export function CaseDetailPage({
                     className={`w-full text-left p-2 rounded border ${
                       t.grievance_id === g.grievance_id
                         ? "border-emerald-400 bg-emerald-50"
-                        : "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                        : "border-slate-300 bg-slate-50 hover:bg-slate-100"
                     }`}
                   >
                     <div className="font-mono font-semibold text-slate-900">{t.grievance_id}</div>
@@ -800,7 +841,7 @@ export function CaseDetailPage({
           )}
 
           {/* Privacy & Langfuse Proof */}
-          <section className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
+          <section className="bg-white border border-slate-300 rounded-lg p-4 space-y-2">
             <h3 className="text-sm font-bold text-slate-900">Observability Trace &amp; Vault</h3>
             <div className="text-slate-600">
               Vault Alias: <span className="font-mono font-semibold">{vault.anonymized_alias}</span>
@@ -816,7 +857,7 @@ export function CaseDetailPage({
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             ) : (
-              <div className="text-slate-400 font-mono">Trace ID: {g.langfuse_trace_id || "—"}</div>
+              <div className="text-slate-600 font-mono">Trace ID: {g.langfuse_trace_id || "—"}</div>
             )}
           </section>
         </div>

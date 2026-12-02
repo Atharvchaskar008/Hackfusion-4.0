@@ -104,20 +104,76 @@ def dispatch_citizen_notification(
     return created
 
 
+def build_autonomous_call_script(
+    *,
+    grievance: dict,
+    department_name: str,
+    custom_message: str | None = None,
+) -> str:
+    """Build a detailed autonomous voice-agent script while preserving strict privacy locks."""
+    gid = grievance["grievance_id"]
+    status = grievance["status"]
+    identity_hiding = bool(grievance.get("identity_hiding") or grievance.get("sensitive"))
+
+    if identity_hiding:
+        return (
+            f"Hello, this is the Nanded District Nivaran automated helpline. "
+            f"Your confidential reference number {gid} has a status update and is currently marked {status}. "
+            "To protect your privacy, no complaint or location details are spoken on this call. "
+            "Please open the Nivaran application securely to read the full officer update."
+        )
+
+    summary = scrub_pii(grievance.get("ai_summary") or "your civic grievance").rstrip(".")
+    taluka = grievance.get("broad_location_taluka") or "Nanded"
+    locality = grievance.get("broad_location_locality") or ""
+    place = f"{locality}, {taluka}" if locality else taluka
+    officer = grievance.get("assigned_officer") or "the assigned duty officer"
+    sla_days = grievance.get("sla_days") or 7
+    resolution_text = scrub_pii(grievance.get("resolution_text") or "").strip()
+
+    extra = ""
+    if custom_message and custom_message.strip():
+        extra = f" Officer note: {scrub_pii(custom_message.strip()).rstrip('.')}."
+    elif resolution_text:
+        extra = f" Latest action update: {resolution_text.rstrip('.')}."
+
+    prompt_action = ""
+    if status in {"Resolved", "Auto-Resolved"}:
+        prompt_action = (
+            " If your issue is completely fixed, press 1 on your keypad to confirm closure. "
+            "If the issue still needs work, press 2 to reopen it immediately for human inspection."
+        )
+    else:
+        prompt_action = (
+            f" The expected resolution timeline is {sla_days} days. "
+            "If this remains urgent or needs immediate escalation, press 2 on your keypad to flag it to a supervisor."
+        )
+
+    return (
+        f"Hello, this is the Nanded District Nivaran voice assistant calling regarding ticket {gid}. "
+        f"You reported {summary} near {place}. "
+        f"Your case is currently {status} with the {department_name}, handled by {officer}."
+        f"{extra}{prompt_action} Thank you."
+    )
+
+
 def dispatch_custom_outreach(
     repo: DatabaseRepository,
     settings: Settings,
     *,
-    grievance_id: str,
-    status: str,
-    identity_hiding: bool,
+    grievance: dict,
     department_name: str,
     channels: list[str],
     custom_message: str | None,
     phone: str | None = None,
     email: str | None = None,
+    gather_action_url: str | None = None,
 ) -> list[dict]:
-    """Dispatch officer-triggered WhatsApp, Twilio SMS, Twilio Voice Call, or Email updates."""
+    """Dispatch officer-triggered WhatsApp, Twilio SMS, Autonomous Voice Call, or Email updates."""
+    grievance_id = grievance["grievance_id"]
+    status = grievance["status"]
+    identity_hiding = bool(grievance.get("identity_hiding") or grievance.get("sensitive"))
+
     safe_default = build_safe_notification_body(
         grievance_id=grievance_id,
         status=status,
@@ -129,6 +185,11 @@ def dispatch_custom_outreach(
         safe_default
         if identity_hiding
         else (scrub_pii(custom_message.strip()) if custom_message and custom_message.strip() else safe_default)
+    )
+    spoken_call_script = build_autonomous_call_script(
+        grievance=grievance,
+        department_name=department_name,
+        custom_message=custom_message,
     )
 
     live_mode = settings.notification_mode.lower() == "live"
@@ -198,7 +259,7 @@ def dispatch_custom_outreach(
                 )
             )
         elif ch == "voice_call":
-            call_body = f"[Twilio Voice Call] {effective_body}"
+            call_body = f"[Twilio Voice Call] {spoken_call_script}"
             if not phone:
                 created.append(
                     repo.create_notification(
@@ -211,7 +272,12 @@ def dispatch_custom_outreach(
                 )
                 continue
             delivery = (
-                _send_twilio_call(settings=settings, to_phone=phone, spoken_text=effective_body)
+                _send_twilio_call(
+                    settings=settings,
+                    to_phone=phone,
+                    spoken_text=spoken_call_script,
+                    gather_action_url=gather_action_url if not identity_hiding else None,
+                )
                 if twilio_ready
                 else "SIMULATED_SENT"
             )
@@ -282,10 +348,26 @@ def _send_twilio_sms(*, settings: Settings, to_phone: str, body: str) -> str:
         return "LIVE_FALLBACK_ERR"
 
 
-def _send_twilio_call(*, settings: Settings, to_phone: str, spoken_text: str) -> str:
-    """Initiate an automated status voice call via Twilio Calls REST API."""
+def _send_twilio_call(
+    *,
+    settings: Settings,
+    to_phone: str,
+    spoken_text: str,
+    gather_action_url: str | None = None,
+) -> str:
+    """Initiate an automated interactive voice call via Twilio Calls REST API."""
     url = f"https://api.twilio.com/2010-04-01/Accounts/{settings.twilio_account_sid}/Calls.json"
-    twiml = f"<Response><Say language=\"en-IN\">{escape(spoken_text)}</Say></Response>"
+    if gather_action_url:
+        twiml = (
+            "<Response>"
+            f"<Gather numDigits=\"1\" action=\"{escape(gather_action_url)}\" method=\"POST\" timeout=\"6\">"
+            f"<Say language=\"en-IN\">{escape(spoken_text)}</Say>"
+            "</Gather>"
+            "<Say language=\"en-IN\">No input received. You can confirm or reopen anytime in the Nivaran app. Goodbye.</Say>"
+            "</Response>"
+        )
+    else:
+        twiml = f"<Response><Say language=\"en-IN\">{escape(spoken_text)}</Say></Response>"
     data = {
         "From": settings.twilio_from_number,
         "To": _format_e164(to_phone),

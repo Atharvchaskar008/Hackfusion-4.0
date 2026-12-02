@@ -227,6 +227,12 @@ class CitizenNotifyRequest(BaseModel):
     custom_message: str | None = Field(default=None, max_length=600)
 
 
+class AssistantTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
 class CommandAssistantRequest(BaseModel):
     question: str = Field(min_length=2, max_length=1500)
     active_grievance_id: str | None = None
+    history: list[AssistantTurn] = Field(default_factory=list, max_length=12)

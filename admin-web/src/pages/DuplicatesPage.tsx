@@ -48,12 +48,12 @@ export function DuplicatesPage({
   };
 
   if (loading) {
-    return <div className="text-xs text-slate-500">Loading grouped incident clusters...</div>;
+    return <div className="text-xs text-slate-700">Loading grouped incident clusters...</div>;
   }
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="p-4 bg-white border border-slate-200 rounded-lg space-y-1 text-slate-700">
+      <div className="p-4 bg-white border border-slate-300 rounded-lg space-y-1 text-slate-700">
         <div className="font-bold text-sm text-slate-900">
           Grouped Duplicate Incidents (Zero Silent Drops)
         </div>
@@ -67,7 +67,7 @@ export function DuplicatesPage({
       </div>
 
       {groups.length === 0 ? (
-        <div className="p-8 bg-white border border-slate-200 rounded-lg text-center text-slate-500">
+        <div className="p-8 bg-white border border-slate-300 rounded-lg text-center text-slate-700">
           No duplicate clusters suggested yet. Click{" "}
           <span className="font-semibold text-slate-800">Run 3 Demo Scenarios</span> or submit two
           similar complaints in the same area.
@@ -77,7 +77,7 @@ export function DuplicatesPage({
           {groups.map((grp) => {
             const cat = catMap.get(grp.category_id);
             return (
-              <div key={grp.group_id} className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+              <div key={grp.group_id} className="bg-white border border-slate-300 rounded-lg p-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="text-sm font-bold text-slate-900">{grp.title}</div>
@@ -117,7 +117,7 @@ export function DuplicatesPage({
                   </div>
                 </div>
 
-                <div className="divide-y divide-slate-100 border border-slate-200 rounded">
+                <div className="divide-y divide-slate-200 border border-slate-300 rounded">
                   {grp.tickets.map((t) => (
                     <button
                       key={t.grievance_id}

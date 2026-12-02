@@ -167,7 +167,7 @@ def test_full_dossier_custom_outreach_and_command_assistant(
     ).json()
     gid = created["grievance_id"]
 
-    # Custom WhatsApp + Twilio SMS + Voice Call outreach
+    # Custom WhatsApp + Twilio SMS + Autonomous Voice Call outreach
     outreach = client.post(
         f"/api/grievances/{gid}/notify",
         headers=officer_headers,
@@ -180,6 +180,23 @@ def test_full_dossier_custom_outreach_and_command_assistant(
     assert len(outreach.json()["dispatched"]) == 3
     bodies = " | ".join(d["message_body"] for d in outreach.json()["dispatched"])
     assert "[SMS via Twilio]" in bodies and "[Twilio Voice Call]" in bodies
+    assert "Water Supply Department" in bodies
+
+    # Voice script preview + outreach readiness endpoints
+    vp = client.get(f"/api/admin/grievances/{gid}/voice-preview", headers=officer_headers)
+    assert vp.status_code == 200
+    assert gid in vp.json()["call_script"]
+    assert vp.json()["protected_mode"] is False
+    os_res = client.get("/api/admin/outreach-status", headers=officer_headers)
+    assert os_res.status_code == 200
+    assert "notification_mode" in os_res.json()
+
+    # Interactive Twilio voice gather (press 2 = reopen/dispute)
+    vg = client.post(f"/api/grievances/{gid}/voice-gather", data={"Digits": "2"})
+    assert vg.status_code == 200
+    assert "reopened" in vg.text.lower()
+    reopened = client.get(f"/api/grievances/{gid}", headers=officer_headers).json()
+    assert reopened["status"] == "Disputed"
 
     # Full ticket dossier endpoint
     dossier = client.get(f"/api/admin/grievances/{gid}/full", headers=officer_headers)
@@ -226,11 +243,14 @@ def test_full_dossier_custom_outreach_and_command_assistant(
     assert len(a_data["talukas"]) == 16
     assert a_data["focus_highlights"]["top_department_name"]
 
-    # Command Centre natural-language assistant
+    # Command Centre conversational multi-turn assistant
     assist = client.post(
         "/api/admin/assistant",
         headers=officer_headers,
-        json={"question": "What needs attention and how are sensitive cases protected?"},
+        json={
+            "question": "What needs attention and how are sensitive cases protected?",
+            "history": [{"role": "user", "content": "Give me a briefing."}],
+        },
     )
     assert assist.status_code == 200
     assert "answer" in assist.json() and len(assist.json()["answer"]) > 10

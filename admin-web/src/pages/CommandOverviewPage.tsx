@@ -41,9 +41,9 @@ interface CommandOverviewPageProps {
 type AnalyticsScope = "combined" | "live" | "historical";
 
 const ATTENTION_BADGE: Record<string, string> = {
-  "High Focus": "bg-rose-100 text-rose-800 border-rose-200",
-  Watch: "bg-amber-100 text-amber-900 border-amber-200",
-  Steady: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  "High Focus": "bg-rose-100 text-rose-800 border-rose-300",
+  Watch: "bg-amber-100 text-amber-900 border-amber-300",
+  Steady: "bg-emerald-50 text-emerald-800 border-emerald-300",
 };
 
 export function CommandOverviewPage({
@@ -166,7 +166,7 @@ export function CommandOverviewPage({
   return (
     <div className="space-y-6 text-sm text-slate-800">
       {/* Executive Situation Briefing & Top Counters */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
+      <section className="bg-white border border-slate-300 rounded-xl p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
@@ -219,7 +219,7 @@ export function CommandOverviewPage({
           <button
             type="button"
             onClick={() => onNavigateTab("queue")}
-            className="text-left p-4 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-50 transition-colors"
+            className="text-left p-4 rounded-xl border border-amber-300 bg-amber-50/70 hover:bg-amber-50 transition-colors"
           >
             <div className="flex items-center justify-between text-amber-900 font-semibold text-sm">
               <span>Needs Your Decision</span>
@@ -234,7 +234,7 @@ export function CommandOverviewPage({
           <button
             type="button"
             onClick={() => onNavigateTab("teams")}
-            className="text-left p-4 rounded-xl border border-sky-200 bg-sky-50/70 hover:bg-sky-50 transition-colors"
+            className="text-left p-4 rounded-xl border border-sky-300 bg-sky-50/70 hover:bg-sky-50 transition-colors"
           >
             <div className="flex items-center justify-between text-sky-900 font-semibold text-sm">
               <span>District Departments</span>
@@ -249,7 +249,7 @@ export function CommandOverviewPage({
           <button
             type="button"
             onClick={() => onNavigateTab("duplicates")}
-            className="text-left p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors"
+            className="text-left p-4 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 transition-colors"
           >
             <div className="flex items-center justify-between text-slate-800 font-semibold text-sm">
               <span>Grouped Incidents</span>
@@ -264,7 +264,7 @@ export function CommandOverviewPage({
           <button
             type="button"
             onClick={() => onNavigateTab("sla")}
-            className="text-left p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50 transition-colors"
+            className="text-left p-4 rounded-xl border border-emerald-300 bg-emerald-50/70 hover:bg-emerald-50 transition-colors"
           >
             <div className="flex items-center justify-between text-emerald-900 font-semibold text-sm">
               <span>Handled Automatically</span>
@@ -280,8 +280,8 @@ export function CommandOverviewPage({
 
       {/* District Analysis & Focus Centre */}
       {analytics && (
-        <section className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+        <section className="bg-white border border-slate-300 rounded-xl p-5 shadow-xs space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-3.5">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-700">
                 <BarChart3 className="w-4 h-4" />
@@ -323,7 +323,7 @@ export function CommandOverviewPage({
 
           {/* 3 Spotlight Focus Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/50 space-y-2 flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-rose-300 bg-rose-50/50 space-y-2 flex flex-col justify-between">
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-rose-800 flex items-center gap-1.5">
                   <Flame className="w-4 h-4" />
@@ -350,7 +350,7 @@ export function CommandOverviewPage({
               )}
             </div>
 
-            <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2 flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-amber-300 bg-amber-50/50 space-y-2 flex flex-col justify-between">
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
                   <MapPin className="w-4 h-4" />
@@ -375,7 +375,7 @@ export function CommandOverviewPage({
               </button>
             </div>
 
-            <div className="p-4 rounded-xl border border-sky-200 bg-sky-50/50 space-y-2 flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-sky-300 bg-sky-50/50 space-y-2 flex flex-col justify-between">
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-sky-900 flex items-center gap-1.5">
                   <Building2 className="w-4 h-4" />
@@ -402,13 +402,13 @@ export function CommandOverviewPage({
           {/* 2 Visual Breakdown Blocks: By Department & By Area (Taluka) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Block 1: Queries & Attention by Department */}
-            <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-3">
+            <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
                     Volume &amp; Attention by Department
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-700">
                     Click any department to open its active cases directly.
                   </p>
                 </div>
@@ -435,7 +435,7 @@ export function CommandOverviewPage({
                       key={d.department_id}
                       type="button"
                       onClick={() => onOpenFilteredQueue({ deptId: d.department_id })}
-                      className="w-full text-left p-2.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 transition-colors space-y-1.5"
+                      className="w-full text-left p-2.5 rounded-lg bg-white border border-slate-300 hover:border-slate-300 transition-colors space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-slate-900 text-xs truncate">
@@ -479,13 +479,13 @@ export function CommandOverviewPage({
             </div>
 
             {/* Block 2: Contributing Talukas & Localities */}
-            <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-3">
+            <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
                     Areas Contributing Most Queries (16 Talukas)
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-700">
                     Click any taluka to inspect complaints from that region.
                   </p>
                 </div>
@@ -512,14 +512,14 @@ export function CommandOverviewPage({
                       key={t.taluka}
                       type="button"
                       onClick={() => onOpenFilteredQueue({ search: t.taluka })}
-                      className="w-full text-left p-2.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 transition-colors space-y-1.5"
+                      className="w-full text-left p-2.5 rounded-lg bg-white border border-slate-300 hover:border-slate-300 transition-colors space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <span className="font-semibold text-slate-900 text-xs">
                             {t.taluka} Taluka
                           </span>
-                          <span className="text-[11px] text-slate-500 ml-2">
+                          <span className="text-[11px] text-slate-700 ml-2">
                             Top issue: {t.top_issue}
                           </span>
                         </div>
@@ -551,7 +551,7 @@ export function CommandOverviewPage({
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
                         <span>{t.focus_reason}</span>
                         {t.top_localities.length > 0 && (
-                          <span className="text-slate-500">
+                          <span className="text-slate-700">
                             Areas:{" "}
                             {t.top_localities.map((l) => `${l.locality} (${l.count})`).join(", ")}
                           </span>
@@ -565,12 +565,12 @@ export function CommandOverviewPage({
           </div>
 
           {/* Block 3: Top Recurring Issue Categories */}
-          <div className="border-t border-slate-100 pt-4 space-y-2.5">
+          <div className="border-t border-slate-300 pt-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
                 Most Common Complaint Types Across Nanded
               </h3>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-slate-700">
                 Top 6 of {analytics.summary.categories_count} official categories
               </span>
             </div>
@@ -578,7 +578,7 @@ export function CommandOverviewPage({
               {topCategories.map((c) => (
                 <div
                   key={c.category_id}
-                  className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1"
+                  className="p-3 rounded-lg border border-slate-300 bg-slate-50/70 space-y-1"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="font-semibold text-xs text-slate-900">{c.subcategory}</div>
@@ -603,13 +603,13 @@ export function CommandOverviewPage({
 
       {/* Main Split: Actionable Incidents + Team Workload */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <section className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5 space-y-3.5">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <section className="lg:col-span-2 bg-white border border-slate-300 rounded-xl p-5 space-y-3.5">
+          <div className="flex items-center justify-between border-b border-slate-300 pb-3">
             <div>
               <h2 className="text-base font-bold text-slate-900">
                 Cases Requiring Human Attention Now ({urgentTickets.length})
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-700 mt-0.5">
                 Clear summary of what happened and why automated closure paused for supervisor review.
               </p>
             </div>
@@ -624,7 +624,7 @@ export function CommandOverviewPage({
           </div>
 
           {urgentTickets.length === 0 ? (
-            <div className="p-6 rounded-lg border border-dashed border-slate-200 text-center text-sm text-slate-500">
+            <div className="p-6 rounded-lg border border-dashed border-slate-300 text-center text-sm text-slate-700">
               All active cases are currently resolved or within schedule. Click{" "}
               <span className="font-semibold text-slate-800">Run 3 Demo Scenarios</span> at the top to see
               live sensitive, dispute, and duplicate triage cases appear here.
@@ -639,21 +639,21 @@ export function CommandOverviewPage({
                 return (
                   <div
                     key={g.grievance_id}
-                    className="p-4 rounded-xl border border-slate-200 hover:border-slate-300 bg-slate-50/50 space-y-2.5"
+                    className="p-4 rounded-xl border border-slate-300 hover:border-slate-300 bg-slate-50/50 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-slate-900 text-sm">
                           {cat?.subcategory || g.category_id}
                         </span>
-                        <span className="font-mono text-xs text-slate-500">{g.grievance_id}</span>
+                        <span className="font-mono text-xs text-slate-700">{g.grievance_id}</span>
                         <span
                           className={`px-2 py-0.5 rounded border text-[11px] font-semibold ${statusBadge.className}`}
                         >
                           {statusBadge.label}
                         </span>
                         {g.sensitive && (
-                          <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-200 text-[11px] font-semibold">
+                          <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-300 text-[11px] font-semibold">
                             Protected Identity
                           </span>
                         )}
@@ -689,8 +689,8 @@ export function CommandOverviewPage({
 
         {/* Right Column: Live Department Assignment Snapshot + Quick Navigation */}
         <aside className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div className="bg-white border border-slate-300 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-300 pb-2">
               <h2 className="text-sm font-bold text-slate-900">Active Team Workload</h2>
               <button
                 type="button"
@@ -701,7 +701,7 @@ export function CommandOverviewPage({
               </button>
             </div>
             {teamLoad.length === 0 ? (
-              <div className="text-xs text-slate-500 py-2">
+              <div className="text-xs text-slate-700 py-2">
                 No unassigned bottlenecks in the live queue right now. View all {departments.length} department
                 teams in <span className="font-semibold">Officers &amp; Teams</span>.
               </div>
@@ -710,13 +710,13 @@ export function CommandOverviewPage({
                 {teamLoad.map((entry) => (
                   <div
                     key={entry.department.department_id}
-                    className="p-2.5 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-between gap-2"
+                    className="p-2.5 rounded-lg border border-slate-300 bg-slate-50 flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="font-semibold text-xs text-slate-900 truncate">
                         {entry.department.department_name}
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate">{entry.primaryOfficer}</div>
+                      <div className="text-[11px] text-slate-700 truncate">{entry.primaryOfficer}</div>
                     </div>
                     <div className="text-right shrink-0">
                       <div className="text-xs font-bold text-slate-900">

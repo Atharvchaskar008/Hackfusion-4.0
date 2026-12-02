@@ -23,7 +23,7 @@ export function CommandGuidePage({
   return (
     <div className="space-y-6 text-xs max-w-5xl">
       {/* Header Intro */}
-      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-3">
+      <section className="bg-white border border-slate-300 rounded-lg p-6 space-y-3">
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold text-[11px]">
           <BookOpen className="w-3.5 h-3.5" />
           <span>Command Centre Manual &amp; Governing Principles</span>
@@ -48,7 +48,7 @@ export function CommandGuidePage({
       </section>
 
       {/* How to Operate Step by Step */}
-      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-4">
+      <section className="bg-white border border-slate-300 rounded-lg p-6 space-y-4">
         <h2 className="text-base font-bold text-slate-900">
           How to Operate This Command Centre (5 Simple Steps)
         </h2>
@@ -84,7 +84,7 @@ export function CommandGuidePage({
               key={item.step}
               type="button"
               onClick={() => onNavigateTab(item.tab)}
-              className="text-left p-3.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50/50 hover:border-emerald-300 transition-colors space-y-1.5"
+              className="text-left p-3.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-emerald-50/50 hover:border-emerald-300 transition-colors space-y-1.5"
             >
               <div className="font-bold text-slate-900">{item.step} →</div>
               <p className="text-[11px] text-slate-600 leading-relaxed">{item.desc}</p>
@@ -94,12 +94,12 @@ export function CommandGuidePage({
       </section>
 
       {/* 6 Core Governing Principles */}
-      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-4">
+      <section className="bg-white border border-slate-300 rounded-lg p-6 space-y-4">
         <h2 className="text-base font-bold text-slate-900">
           Key Principles &amp; Hard Guardrails Nivaran Operates Upon
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 rounded-lg border border-rose-200 bg-rose-50/60 space-y-1.5">
+          <div className="p-4 rounded-lg border border-rose-300 bg-rose-50/60 space-y-1.5">
             <div className="font-bold text-rose-900 flex items-center gap-2">
               <Lock className="w-4 h-4" />
               <span>1. Sensitive Cases Never Auto-Close</span>
@@ -123,7 +123,7 @@ export function CommandGuidePage({
             </p>
           </div>
 
-          <div className="p-4 rounded-lg border border-amber-200 bg-amber-50/60 space-y-1.5">
+          <div className="p-4 rounded-lg border border-amber-300 bg-amber-50/60 space-y-1.5">
             <div className="font-bold text-amber-900 flex items-center gap-2">
               <Users className="w-4 h-4" />
               <span>3. Zero Silent Drops on Duplicates</span>
@@ -135,7 +135,7 @@ export function CommandGuidePage({
             </p>
           </div>
 
-          <div className="p-4 rounded-lg border border-emerald-200 bg-emerald-50/60 space-y-1.5">
+          <div className="p-4 rounded-lg border border-emerald-300 bg-emerald-50/60 space-y-1.5">
             <div className="font-bold text-emerald-900 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4" />
               <span>4. Citizen Confirmation &amp; Dispute Final Say</span>
@@ -147,7 +147,7 @@ export function CommandGuidePage({
             </p>
           </div>
 
-          <div className="p-4 rounded-lg border border-sky-200 bg-sky-50/60 space-y-1.5">
+          <div className="p-4 rounded-lg border border-sky-300 bg-sky-50/60 space-y-1.5">
             <div className="font-bold text-sky-900 flex items-center gap-2">
               <Eye className="w-4 h-4" />
               <span>5. AI Is Advisory — Full Chain-of-Thought Proof</span>
@@ -159,7 +159,7 @@ export function CommandGuidePage({
             </p>
           </div>
 
-          <div className="p-4 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+          <div className="p-4 rounded-lg border border-slate-300 bg-slate-50 space-y-1.5">
             <div className="font-bold text-slate-900 flex items-center gap-2">
               <Database className="w-4 h-4" />
               <span>6. No Automated Rejections &amp; Proactive SLAs</span>
@@ -174,38 +174,38 @@ export function CommandGuidePage({
       </section>
 
       {/* Dataset Relationship */}
-      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-3">
+      <section className="bg-white border border-slate-300 rounded-lg p-6 space-y-3">
         <h2 className="text-base font-bold text-slate-900">
           How the Official Nanded Datasets Power Every Screen
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-3.5 rounded border border-slate-200 space-y-1">
+          <div className="p-3.5 rounded border border-slate-300 space-y-1">
             <div className="font-bold text-slate-900">
               1. Category Policy Handbook ({categoriesCount} Rules)
             </div>
-            <div className="text-xs text-slate-500">Rules C001–C030</div>
+            <div className="text-xs text-slate-700">Rules C001–C030</div>
             <p className="text-slate-600 leading-relaxed pt-1">
               Supplies official turnaround days, default duty officer roles, priority levels, sensitivity
               flags, identity-hiding locks, and whether routine auto-dispatch is permitted.
             </p>
           </div>
 
-          <div className="p-3.5 rounded border border-slate-200 space-y-1">
+          <div className="p-3.5 rounded border border-slate-300 space-y-1">
             <div className="font-bold text-slate-900">
               2. Department Directory ({departmentsCount} Teams)
             </div>
-            <div className="text-xs text-slate-500">Departments D001–D020</div>
+            <div className="text-xs text-slate-700">Departments D001–D020</div>
             <p className="text-slate-600 leading-relaxed pt-1">
               Defines district jurisdiction across all 16 Nanded talukas, department service scope, contact
               desks, and work-order routing channels.
             </p>
           </div>
 
-          <div className="p-3.5 rounded border border-slate-200 space-y-1">
+          <div className="p-3.5 rounded border border-slate-300 space-y-1">
             <div className="font-bold text-slate-900">
               3. Historical Case Archive (800 Records)
             </div>
-            <div className="text-xs text-slate-500">Nanded Past Grievance Register</div>
+            <div className="text-xs text-slate-700">Nanded Past Grievance Register</div>
             <p className="text-slate-600 leading-relaxed pt-1">
               Powers precedent lookup on every ticket, reveals which departments and talukas carry backlog,
               and calculates delay baselines for early warnings.

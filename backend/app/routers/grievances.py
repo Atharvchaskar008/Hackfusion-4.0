@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response, status
 
 from app.agents.graph import run_grievance_pipeline
 from app.config import Settings, get_settings
@@ -414,28 +414,29 @@ def confirm_or_dispute_resolution(
 def notify_citizen_custom(
     grievance_id: str,
     body: CitizenNotifyRequest,
+    request: Request,
     officer: AuthenticatedUser = Depends(require_officer),
     cfg: Settings = Depends(get_settings),
     repo: DatabaseRepository = Depends(get_repo),
 ) -> dict:
-    """Trigger WhatsApp, Twilio SMS, Voice Call, or Email citizen status outreach."""
+    """Trigger WhatsApp, Twilio SMS, Autonomous Voice Call, or Email outreach."""
     existing = repo.get_grievance(grievance_id)
     if not existing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grievance not found")
 
     dept = repo.get_department(existing["department_id"])
     vault = repo.get_citizen_vault(str(existing["vault_id"])) if existing.get("vault_id") else None
+    gather_url = f"{str(request.base_url).rstrip('/')}/api/grievances/{grievance_id}/voice-gather"
     sent = dispatch_custom_outreach(
         repo,
         cfg,
-        grievance_id=grievance_id,
-        status=existing["status"],
-        identity_hiding=bool(existing["identity_hiding"]),
+        grievance=existing,
         department_name=dept["department_name"] if dept else existing["department_id"],
         channels=list(body.channels),
         custom_message=body.custom_message,
         phone=vault.get("phone") if vault else None,
         email=vault.get("email") if vault else None,
+        gather_action_url=gather_url,
     )
     record_audit_event(
         repo,
@@ -447,3 +448,75 @@ def notify_citizen_custom(
         decision_summary=f"Dispatched citizen update via {', '.join(body.channels)}.",
     )
     return {"grievance_id": grievance_id, "dispatched": sent}
+
+
+@router.post("/{grievance_id}/voice-gather")
+def handle_twilio_voice_gather(
+    grievance_id: str,
+    Digits: str = Form(default=""),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> Response:
+    """Interactive Twilio voice-call DTMF webhook (1 = confirm resolved, 2 = reopen/dispute)."""
+    existing = repo.get_grievance(grievance_id)
+    if not existing:
+        xml = "<Response><Say language=\"en-IN\">Ticket reference not found. Goodbye.</Say></Response>"
+        return Response(content=xml, media_type="application/xml")
+
+    digit = Digits.strip()
+    if digit == "1":
+        if existing["status"] in {"Resolved", "Auto-Resolved"}:
+            repo.update_grievance(
+                grievance_id,
+                {"status": "Closed", "resolved_at": datetime.now(timezone.utc)},
+            )
+            record_audit_event(
+                repo,
+                grievance_id=grievance_id,
+                actor="CITIZEN",
+                agent_or_user_name="voice-ivr-caller",
+                action="CITIZEN_VOICE_CONFIRMED",
+                policy_rule_applied="CUSTOMER_CONFIRMATION_GATE",
+                decision_summary="Citizen confirmed resolution via autonomous Twilio voice call (pressed 1).",
+            )
+            msg = "Thank you. Your grievance has been confirmed closed. Goodbye."
+        else:
+            msg = "Thank you for confirming. Your ticket remains active with the department team. Goodbye."
+        return Response(
+            content=f"<Response><Say language=\"en-IN\">{msg}</Say></Response>",
+            media_type="application/xml",
+        )
+
+    if digit == "2":
+        new_count = int(existing.get("dispute_count", 0)) + 1
+        repo.update_grievance(
+            grievance_id,
+            {
+                "status": "Disputed",
+                "ai_auto_closed": False,
+                "resolution_actor": "NOT_RESOLVED",
+                "dispute_reason": "Citizen reported unresolved or urgent via automated voice call (pressed 2).",
+                "dispute_count": new_count,
+                "sla_alert_status": "ESCALATED",
+            },
+        )
+        record_audit_event(
+            repo,
+            grievance_id=grievance_id,
+            actor="CITIZEN",
+            agent_or_user_name="voice-ivr-caller",
+            action="CITIZEN_VOICE_DISPUTED",
+            policy_rule_applied="DISPUTE_AUTO_REOPEN",
+            decision_summary="Citizen pressed 2 on automated voice call; ticket reopened and escalated.",
+        )
+        return Response(
+            content=(
+                "<Response><Say language=\"en-IN\">We have reopened and escalated your grievance "
+                "for supervising officer review. Thank you.</Say></Response>"
+            ),
+            media_type="application/xml",
+        )
+
+    return Response(
+        content="<Response><Say language=\"en-IN\">Thank you for your response. Goodbye.</Say></Response>",
+        media_type="application/xml",
+    )
