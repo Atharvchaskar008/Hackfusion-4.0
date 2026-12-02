@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Layout, type AdminTab } from "./components/Layout";
+import { TicketDrawer } from "./components/TicketDrawer";
 import { api, type Category, type Department, type Grievance } from "./lib/api";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { QueuePage } from "./pages/QueuePage";
@@ -114,8 +115,11 @@ function DashboardShell() {
         <div className="p-4 bg-white border border-slate-200 rounded text-xs text-slate-600">
           Active Tab: <span className="font-semibold text-slate-900">{activeTab}</span> — Loaded{" "}
           {queue.length} grievances, {categories.length} policy categories, {departments.length} departments.
-          {selectedTicket && ` Selected: ${selectedTicket.grievance_id}`}
         </div>
+      )}
+
+      {selectedTicket && (
+        <TicketDrawer ticket={selectedTicket} onClose={() => setSelectedTicket(null)} />
       )}
     </Layout>
   );
