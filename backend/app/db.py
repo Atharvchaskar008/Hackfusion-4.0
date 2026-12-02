@@ -388,7 +388,8 @@ class DatabaseRepository:
                     """
                     SELECT grievance_id, category_id, category, subcategory, department_id,
                            broad_location_taluka, broad_location_locality, submission_date,
-                           resolution_date, status, citizen_feedback, sla_days, sensitive, identity_hiding
+                           resolution_date, status, resolution_text, citizen_feedback, sla_days,
+                           sensitive, identity_hiding, resolution_actor, ai_auto_closed
                     FROM historical_grievances
                     """
                 ).fetchall()
