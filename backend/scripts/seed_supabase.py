@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 from pathlib import Path
+import re
 import sys
 import time
 
@@ -35,39 +36,42 @@ def seed_departments(conn: psycopg.Connection, data_dir: Path) -> int:
     path = data_dir / "department_directory.csv"
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
+    params = [
+        (
+            r["department_id"],
+            r["department_name"],
+            r["service_scope"],
+            r["jurisdiction_type"],
+            r["jurisdiction_mapping"],
+            r["contact_email_demo"],
+            r["contact_channel"],
+            r["mock_webhook_id"],
+            _parse_bool(r["is_real_contact"]),
+            r.get("notes"),
+        )
+        for r in rows
+    ]
     with conn.cursor() as cur:
-        for r in rows:
-            cur.execute(
-                """
-                INSERT INTO departments (
-                    department_id, department_name, service_scope, jurisdiction_type,
-                    jurisdiction_mapping, contact_email_demo, contact_channel,
-                    mock_webhook_id, is_real_contact, notes
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (department_id) DO UPDATE SET
-                    department_name = EXCLUDED.department_name,
-                    service_scope = EXCLUDED.service_scope,
-                    jurisdiction_type = EXCLUDED.jurisdiction_type,
-                    jurisdiction_mapping = EXCLUDED.jurisdiction_mapping,
-                    contact_email_demo = EXCLUDED.contact_email_demo,
-                    contact_channel = EXCLUDED.contact_channel,
-                    mock_webhook_id = EXCLUDED.mock_webhook_id,
-                    is_real_contact = EXCLUDED.is_real_contact,
-                    notes = EXCLUDED.notes
-                """,
-                (
-                    r["department_id"],
-                    r["department_name"],
-                    r["service_scope"],
-                    r["jurisdiction_type"],
-                    r["jurisdiction_mapping"],
-                    r["contact_email_demo"],
-                    r["contact_channel"],
-                    r["mock_webhook_id"],
-                    _parse_bool(r["is_real_contact"]),
-                    r.get("notes"),
-                ),
-            )
+        cur.executemany(
+            """
+            INSERT INTO departments (
+                department_id, department_name, service_scope, jurisdiction_type,
+                jurisdiction_mapping, contact_email_demo, contact_channel,
+                mock_webhook_id, is_real_contact, notes
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (department_id) DO UPDATE SET
+                department_name = EXCLUDED.department_name,
+                service_scope = EXCLUDED.service_scope,
+                jurisdiction_type = EXCLUDED.jurisdiction_type,
+                jurisdiction_mapping = EXCLUDED.jurisdiction_mapping,
+                contact_email_demo = EXCLUDED.contact_email_demo,
+                contact_channel = EXCLUDED.contact_channel,
+                mock_webhook_id = EXCLUDED.mock_webhook_id,
+                is_real_contact = EXCLUDED.is_real_contact,
+                notes = EXCLUDED.notes
+            """,
+            params,
+        )
     conn.commit()
     print(f"Seeded {len(rows)} departments")
     return len(rows)
@@ -77,44 +81,47 @@ def seed_categories(conn: psycopg.Connection, data_dir: Path) -> int:
     path = data_dir / "grievance_category_master.csv"
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
+    params = [
+        (
+            r["category_id"],
+            r["category"],
+            r["subcategory"],
+            r["responsible_department_id"],
+            r["responsible_department"],
+            r["default_assignee"],
+            int(r["sla_days"]),
+            _parse_bool(r["sensitive"]),
+            _parse_bool(r["identity_hiding"]),
+            r["default_priority"],
+            _parse_bool(r["auto_resolution_allowed"]),
+            r["policy_note"],
+        )
+        for r in rows
+    ]
     with conn.cursor() as cur:
-        for r in rows:
-            cur.execute(
-                """
-                INSERT INTO categories (
-                    category_id, category, subcategory, responsible_department_id,
-                    responsible_department, default_assignee, sla_days,
-                    sensitive, identity_hiding, default_priority,
-                    auto_resolution_allowed, policy_note
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (category_id) DO UPDATE SET
-                    category = EXCLUDED.category,
-                    subcategory = EXCLUDED.subcategory,
-                    responsible_department_id = EXCLUDED.responsible_department_id,
-                    responsible_department = EXCLUDED.responsible_department,
-                    default_assignee = EXCLUDED.default_assignee,
-                    sla_days = EXCLUDED.sla_days,
-                    sensitive = EXCLUDED.sensitive,
-                    identity_hiding = EXCLUDED.identity_hiding,
-                    default_priority = EXCLUDED.default_priority,
-                    auto_resolution_allowed = EXCLUDED.auto_resolution_allowed,
-                    policy_note = EXCLUDED.policy_note
-                """,
-                (
-                    r["category_id"],
-                    r["category"],
-                    r["subcategory"],
-                    r["responsible_department_id"],
-                    r["responsible_department"],
-                    r["default_assignee"],
-                    int(r["sla_days"]),
-                    _parse_bool(r["sensitive"]),
-                    _parse_bool(r["identity_hiding"]),
-                    r["default_priority"],
-                    _parse_bool(r["auto_resolution_allowed"]),
-                    r["policy_note"],
-                ),
-            )
+        cur.executemany(
+            """
+            INSERT INTO categories (
+                category_id, category, subcategory, responsible_department_id,
+                responsible_department, default_assignee, sla_days,
+                sensitive, identity_hiding, default_priority,
+                auto_resolution_allowed, policy_note
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (category_id) DO UPDATE SET
+                category = EXCLUDED.category,
+                subcategory = EXCLUDED.subcategory,
+                responsible_department_id = EXCLUDED.responsible_department_id,
+                responsible_department = EXCLUDED.responsible_department,
+                default_assignee = EXCLUDED.default_assignee,
+                sla_days = EXCLUDED.sla_days,
+                sensitive = EXCLUDED.sensitive,
+                identity_hiding = EXCLUDED.identity_hiding,
+                default_priority = EXCLUDED.default_priority,
+                auto_resolution_allowed = EXCLUDED.auto_resolution_allowed,
+                policy_note = EXCLUDED.policy_note
+            """,
+            params,
+        )
     conn.commit()
     print(f"Seeded {len(rows)} categories")
     return len(rows)
@@ -125,41 +132,51 @@ def seed_historical_grievances(conn: psycopg.Connection, data_dir: Path) -> int:
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     with conn.cursor() as cur:
-        for r in rows:
-            cur.execute(
-                """
-                INSERT INTO historical_grievances (
-                    grievance_id, complaint_text, category_id, category, subcategory,
-                    department_id, broad_location_taluka, broad_location_locality,
-                    submission_date, resolution_date, status, resolution_text,
-                    citizen_feedback, priority, sla_days, sensitive, identity_hiding,
-                    resolution_actor, ai_auto_closed, data_origin
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (grievance_id) DO NOTHING
-                """,
-                (
-                    r["grievance_id"],
-                    r["complaint_text"],
-                    r["category_id"],
-                    r["category"],
-                    r["subcategory"],
-                    r["department_id"],
-                    r["broad_location_taluka"],
-                    r["broad_location_locality"],
-                    r["submission_date"],
-                    r["resolution_date"] or None,
-                    r["status"],
-                    r["resolution_text"] or None,
-                    r["citizen_feedback"] or None,
-                    r["priority"],
-                    int(r["sla_days"]),
-                    _parse_bool(r["sensitive"]),
-                    _parse_bool(r["identity_hiding"]),
-                    r["resolution_actor"],
-                    _parse_bool(r["ai_auto_closed"]),
-                    r.get("data_origin") or "SYNTHETIC_DEMO",
-                ),
-            )
+        cur.execute("SELECT COUNT(*) FROM historical_grievances")
+        existing = cur.fetchone()[0]
+    if existing >= len(rows):
+        print(f"Historical grievances already present ({existing}/{len(rows)})")
+        return existing
+
+    params = [
+        (
+            r["grievance_id"],
+            r["complaint_text"],
+            r["category_id"],
+            r["category"],
+            r["subcategory"],
+            r["department_id"],
+            r["broad_location_taluka"],
+            r["broad_location_locality"],
+            r["submission_date"],
+            r["resolution_date"] or None,
+            r["status"],
+            r["resolution_text"] or None,
+            r["citizen_feedback"] or None,
+            r["priority"],
+            int(r["sla_days"]),
+            _parse_bool(r["sensitive"]),
+            _parse_bool(r["identity_hiding"]),
+            r["resolution_actor"],
+            _parse_bool(r["ai_auto_closed"]),
+            r.get("data_origin") or "SYNTHETIC_DEMO",
+        )
+        for r in rows
+    ]
+    with conn.cursor() as cur:
+        cur.executemany(
+            """
+            INSERT INTO historical_grievances (
+                grievance_id, complaint_text, category_id, category, subcategory,
+                department_id, broad_location_taluka, broad_location_locality,
+                submission_date, resolution_date, status, resolution_text,
+                citizen_feedback, priority, sla_days, sensitive, identity_hiding,
+                resolution_actor, ai_auto_closed, data_origin
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (grievance_id) DO NOTHING
+            """,
+            params,
+        )
     conn.commit()
     print(f"Seeded {len(rows)} historical grievances")
     return len(rows)
@@ -193,16 +210,23 @@ def embed_missing_history(
     embedded_count = 0
     for idx in range(0, len(pending), batch_size):
         chunk = pending[idx : idx + batch_size]
-        texts = [
-            f"[{row[2]} / {row[3]} | Taluka: {row[4]}] {row[1]}"
+        # Wrap each text in its own Content so gemini-embedding-2 returns 1 vector per item.
+        contents = [
+            types.Content(
+                parts=[
+                    types.Part.from_text(
+                        text=f"[{row[2]} / {row[3]} | Taluka: {row[4]}] {row[1]}"
+                    )
+                ]
+            )
             for row in chunk
         ]
 
-        for attempt in range(4):
+        for attempt in range(8):
             try:
                 response = client.models.embed_content(
                     model=model_name,
-                    contents=texts,
+                    contents=contents,
                     config=types.EmbedContentConfig(
                         task_type="RETRIEVAL_DOCUMENT",
                         output_dimensionality=dimensions,
@@ -210,22 +234,31 @@ def embed_missing_history(
                 )
                 break
             except Exception as exc:
-                if attempt == 3:
+                if attempt == 7:
                     raise
-                wait_s = 2 ** (attempt + 1)
-                print(f"Rate/API retry in {wait_s}s after error: {exc}")
+                msg = str(exc)
+                m = re.search(r"retry in (\d+(?:\.\d+)?)s", msg, re.IGNORECASE)
+                wait_s = (float(m.group(1)) + 3.0) if m else float(15 * (attempt + 1))
+                print(
+                    f"Rate limit (free tier 100/min); sleeping {wait_s:.1f}s before retry {attempt + 1}/7...",
+                    flush=True,
+                )
                 time.sleep(wait_s)
 
+        if len(response.embeddings) != len(chunk):
+            raise RuntimeError(
+                f"Expected {len(chunk)} embeddings from {model_name}, got {len(response.embeddings)}"
+            )
+
         with conn.cursor() as cur:
-            for row, emb in zip(chunk, response.embeddings):
-                cur.execute(
-                    "UPDATE historical_grievances SET embedding = %s WHERE grievance_id = %s",
-                    (list(emb.values), row[0]),
-                )
+            cur.executemany(
+                "UPDATE historical_grievances SET embedding = %s WHERE grievance_id = %s",
+                [(list(emb.values), row[0]) for row, emb in zip(chunk, response.embeddings)],
+            )
         conn.commit()
         embedded_count += len(chunk)
-        print(f"Embedded {embedded_count}/{len(pending)}")
-        time.sleep(0.3)
+        print(f"Embedded {embedded_count}/{len(pending)}", flush=True)
+        time.sleep(0.2)
 
     return embedded_count
 
