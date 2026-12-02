@@ -3,7 +3,11 @@ import { Layout, type AdminTab } from "./components/Layout";
 import { TicketDrawer } from "./components/TicketDrawer";
 import { api, type Category, type Department, type Grievance } from "./lib/api";
 import { AuthProvider, useAuth } from "./lib/auth";
+import { AuditLogsPage } from "./pages/AuditLogsPage";
+import { DuplicatesPage } from "./pages/DuplicatesPage";
+import { HotspotMapPage } from "./pages/HotspotMapPage";
 import { QueuePage } from "./pages/QueuePage";
+import { SlaAlertsPage } from "./pages/SlaAlertsPage";
 
 function DashboardShell() {
   const { token, officerName, loading: authLoading, error: authError, reauth } = useAuth();
@@ -98,25 +102,32 @@ function DashboardShell() {
       {banner && (
         <div className="mb-4 px-3 py-2 rounded border border-slate-300 bg-white text-xs text-slate-700 flex items-center justify-between">
           <span>{banner}</span>
-          <button type="button" onClick={() => setBanner(null)} className="text-slate-400 hover:text-slate-700">
+          <button
+            type="button"
+            onClick={() => setBanner(null)}
+            className="text-slate-400 hover:text-slate-700"
+          >
             Dismiss
           </button>
         </div>
       )}
 
-      {activeTab === "queue" ? (
+      {activeTab === "queue" && (
         <QueuePage
           queue={queue}
           categories={categories}
           departments={departments}
           onSelectTicket={setSelectedTicket}
         />
-      ) : (
-        <div className="p-4 bg-white border border-slate-200 rounded text-xs text-slate-600">
-          Active Tab: <span className="font-semibold text-slate-900">{activeTab}</span> — Loaded{" "}
-          {queue.length} grievances, {categories.length} policy categories, {departments.length} departments.
-        </div>
       )}
+      {activeTab === "duplicates" && (
+        <DuplicatesPage token={token} onRefreshParent={() => void loadCore()} />
+      )}
+      {activeTab === "sla" && (
+        <SlaAlertsPage token={token} onSelectTicket={setSelectedTicket} />
+      )}
+      {activeTab === "map" && <HotspotMapPage token={token} />}
+      {activeTab === "audit" && <AuditLogsPage token={token} />}
 
       {selectedTicket && (
         <TicketDrawer
