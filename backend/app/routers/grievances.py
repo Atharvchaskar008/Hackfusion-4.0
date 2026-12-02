@@ -68,7 +68,9 @@ def create_intake_draft(
 
     categories = repo.get_categories()
     gemini = GeminiService(cfg)
-    img_bytes = _load_local_image_bytes(body.image_url)
+    img_bytes = repo.download_attachment_bytes(body.image_url) or _load_local_image_bytes(
+        body.image_url
+    )
 
     analysis = gemini.analyze_intake(
         complaint_text=body.complaint_text,
@@ -290,8 +292,12 @@ def update_grievance_status(
 
     if body.after_image_url:
         updates["after_image_url"] = body.after_image_url
-        after_bytes = _load_local_image_bytes(body.after_image_url)
-        before_bytes = _load_local_image_bytes(existing.get("image_url"))
+        after_bytes = repo.download_attachment_bytes(body.after_image_url) or _load_local_image_bytes(
+            body.after_image_url
+        )
+        before_bytes = repo.download_attachment_bytes(
+            existing.get("image_url")
+        ) or _load_local_image_bytes(existing.get("image_url"))
         if after_bytes:
             gemini = GeminiService(cfg)
             updates["ai_verification_assessment"] = gemini.assess_before_after_repair(

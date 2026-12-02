@@ -27,6 +27,14 @@ def _parse_bool(val: Any) -> bool:
     return str(val).strip().lower() in {"true", "1", "yes"}
 
 
+def _strip_embedding(row: dict[str, Any] | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    if "embedding" in row:
+        return {k: v for k, v in row.items() if k != "embedding"}
+    return row
+
+
 def _cosine_similarity(a: list[float], b: list[float]) -> float:
     if not a or not b or len(a) != len(b):
         return 0.0
@@ -380,7 +388,7 @@ class DatabaseRepository:
         """Return tickets owned by a specific authenticated citizen auth_user_id."""
         if self._pool is not None:
             with self._pool.connection() as conn:
-                return conn.execute(
+                rows = conn.execute(
                     """
                     SELECT g.*, cv.anonymized_alias
                     FROM grievances g
@@ -390,6 +398,7 @@ class DatabaseRepository:
                     """,
                     (auth_user_id,),
                 ).fetchall()
+                return [_strip_embedding(r) for r in rows if r is not None]
 
         matching_vaults = {
             vid: v["anonymized_alias"]
@@ -587,7 +596,7 @@ class DatabaseRepository:
                         "retrieved_case_ids_json": Jsonb(record.get("retrieved_case_ids", [])),
                     },
                 ).fetchone()
-            return row
+            return _strip_embedding(row)  # type: ignore[return-value]
 
         with self._lock:
             now = datetime.now(timezone.utc)
@@ -607,9 +616,10 @@ class DatabaseRepository:
     def get_grievance(self, grievance_id: str) -> dict[str, Any] | None:
         if self._pool is not None:
             with self._pool.connection() as conn:
-                return conn.execute(
+                row = conn.execute(
                     "SELECT * FROM grievances WHERE grievance_id = %s", (grievance_id,)
                 ).fetchone()
+                return _strip_embedding(row)
         g = self._grievances.get(grievance_id)
         if not g:
             return None
@@ -651,7 +661,8 @@ class DatabaseRepository:
             params.append(limit)
             sql = f"SELECT * FROM grievances {where} ORDER BY created_at DESC LIMIT %s"
             with self._pool.connection() as conn:
-                return conn.execute(sql, params).fetchall()
+                rows = conn.execute(sql, params).fetchall()
+                return [_strip_embedding(r) for r in rows if r is not None]
 
         rows = list(self._grievances.values())
         if department_id:
@@ -678,7 +689,8 @@ class DatabaseRepository:
             params = list(updates.values()) + [grievance_id]
             sql = f"UPDATE grievances SET {', '.join(set_parts)} WHERE grievance_id = %s RETURNING *"
             with self._pool.connection() as conn:
-                return conn.execute(sql, params).fetchone()
+                row = conn.execute(sql, params).fetchone()
+                return _strip_embedding(row)
 
         with self._lock:
             g = self._grievances.get(grievance_id)
@@ -880,6 +892,33 @@ class DatabaseRepository:
         out_path = upload_dir / safe_name
         out_path.write_bytes(data)
         return f"/uploads/{safe_name}"
+
+    def download_attachment_bytes(self, image_url: str | None) -> bytes | None:
+        if not image_url:
+            return None
+        if image_url.startswith("/uploads/"):
+            candidate = Path(image_url.lstrip("/"))
+            if candidate.exists() and candidate.is_file():
+                return candidate.read_bytes()
+            return None
+        if (
+            image_url.startswith("supabase://")
+            and self.settings.supabase_url
+            and self.settings.supabase_service_role_key
+        ):
+            rest_path = image_url.removeprefix("supabase://")
+            if "/" not in rest_path:
+                return None
+            bucket, obj_path = rest_path.split("/", 1)
+            url = f"{self.settings.supabase_url.rstrip('/')}/storage/v1/object/{bucket}/{obj_path}"
+            headers = {
+                "Authorization": f"Bearer {self.settings.supabase_service_role_key}",
+                "apikey": self.settings.supabase_service_role_key,
+            }
+            resp = httpx.get(url, headers=headers, timeout=15.0)
+            if resp.status_code == 200:
+                return resp.content
+        return None
 
 
 @lru_cache(maxsize=1)
