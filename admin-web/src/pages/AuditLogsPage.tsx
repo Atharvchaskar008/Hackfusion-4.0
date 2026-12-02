@@ -35,14 +35,12 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
   return (
     <div className="space-y-4 text-xs">
       <div className="p-4 bg-white border border-slate-200 rounded-lg space-y-1 text-slate-700">
-        <div className="font-bold text-sm text-slate-900">
-          Tamper-Evident Decision Audit Trail (`AI_SYSTEM` + Human Accountability)
+        <div className="font-bold text-base text-slate-900">
+          Verified Action Ledger (Officer &amp; Automated Decisions)
         </div>
-        <p className="leading-relaxed">
-          Every automated step taken by Nivaran&apos;s agents is logged distinctly under actor{" "}
-          <span className="font-mono font-semibold">AI_SYSTEM</span> alongside human officer
-          allocations and citizen disputes. Each record hashes onto the previous entry via SHA-256 so no
-          history can be silently altered.
+        <p className="text-sm leading-relaxed">
+          Every triage recommendation, status update, citizen dispute, and department assignment is recorded
+          with a cryptographic integrity check so no case history can be altered silently.
         </p>
       </div>
 
@@ -51,7 +49,7 @@ export function AuditLogsPage({ token }: AuditLogsPageProps) {
           {chainValid ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold">
               <CheckCircle2 className="w-4 h-4" />
-              SHA-256 Audit Chain Verified (Untampered)
+              Ledger Integrity Verified (Untampered)
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-rose-100 text-rose-800 font-semibold">

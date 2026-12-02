@@ -146,6 +146,100 @@ export interface CommandAssistantResponse {
   mode: "gemini" | "deterministic";
 }
 
+export interface DepartmentAnalytics {
+  department_id: string;
+  department_name: string;
+  service_scope: string;
+  live_total: number;
+  live_open: number;
+  live_urgent: number;
+  live_sla_risk: number;
+  historical_total: number;
+  historical_open: number;
+  historical_resolved: number;
+  historical_breached: number;
+  historical_satisfied: number;
+  historical_not_satisfied: number;
+  combined_queries: number;
+  breach_rate: number;
+  satisfaction_rate: number;
+  avg_resolution_days: number;
+  attention_score: number;
+  attention_level: "High Focus" | "Watch" | "Steady";
+  focus_reason: string;
+}
+
+export interface TalukaAnalytics {
+  taluka: string;
+  live_total: number;
+  live_open: number;
+  live_sensitive: number;
+  live_sla_risk: number;
+  historical_total: number;
+  historical_open: number;
+  historical_breached: number;
+  combined_queries: number;
+  top_issue: string;
+  top_localities: Array<{ locality: string; count: number }>;
+  attention_score: number;
+  attention_level: "High Focus" | "Watch" | "Steady";
+  focus_reason: string;
+}
+
+export interface CategoryAnalytics {
+  category_id: string;
+  category: string;
+  subcategory: string;
+  department_id: string;
+  department_name: string;
+  sla_days: number;
+  sensitive: boolean;
+  live_total: number;
+  live_open: number;
+  historical_total: number;
+  historical_open: number;
+  historical_resolved: number;
+  historical_breached: number;
+  historical_satisfied: number;
+  historical_not_satisfied: number;
+  combined_queries: number;
+  breach_rate: number;
+  satisfaction_rate: number;
+  avg_resolution_days: number;
+}
+
+export interface CommandAnalytics {
+  summary: {
+    live_total: number;
+    live_open: number;
+    live_needs_review: number;
+    live_sensitive: number;
+    live_disputed: number;
+    live_at_risk: number;
+    historical_total: number;
+    historical_open: number;
+    historical_resolved: number;
+    historical_breached: number;
+    historical_satisfied: number;
+    historical_not_satisfied: number;
+    departments_count: number;
+    categories_count: number;
+    talukas_count: number;
+  };
+  focus_highlights: {
+    top_department_id: string | null;
+    top_department_name: string;
+    top_department_reason: string;
+    top_taluka_name: string;
+    top_taluka_reason: string;
+    top_category_name: string;
+    top_category_reason: string;
+  };
+  departments: DepartmentAnalytics[];
+  talukas: TalukaAnalytics[];
+  categories: CategoryAnalytics[];
+}
+
 export interface DuplicateGroup {
   group_id: string;
   title: string;
@@ -336,6 +430,9 @@ export const api = {
 
   getFullDossier: (token: string, grievanceId: string) =>
     request<FullTicketDossier>(`/api/admin/grievances/${grievanceId}/full`, token),
+
+  getAnalytics: (token: string) =>
+    request<CommandAnalytics>("/api/admin/analytics", token),
 
   sendCitizenOutreach: (
     token: string,

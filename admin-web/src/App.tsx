@@ -19,6 +19,8 @@ function DashboardShell() {
   const { token, officerName, loading: authLoading, error: authError, reauth } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
+  const [queueDeptFilter, setQueueDeptFilter] = useState("");
+  const [queueSearchFilter, setQueueSearchFilter] = useState("");
   const [queue, setQueue] = useState<Grievance[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -62,7 +64,18 @@ function DashboardShell() {
 
   const handleSelectTab = (tab: AdminTab) => {
     setActiveTicketId(null);
+    if (tab !== "queue") {
+      setQueueDeptFilter("");
+      setQueueSearchFilter("");
+    }
     setActiveTab(tab);
+  };
+
+  const handleOpenFilteredQueue = (filter: { deptId?: string; search?: string }) => {
+    setActiveTicketId(null);
+    setQueueDeptFilter(filter.deptId || "");
+    setQueueSearchFilter(filter.search || "");
+    setActiveTab("queue");
   };
 
   const handleRunDemo = async () => {
@@ -167,11 +180,13 @@ function DashboardShell() {
         <>
           {activeTab === "overview" && (
             <CommandOverviewPage
+              token={token}
               queue={queue}
               categories={categories}
               departments={departments}
               onSelectTicket={(g) => setActiveTicketId(g.grievance_id)}
               onNavigateTab={handleSelectTab}
+              onOpenFilteredQueue={handleOpenFilteredQueue}
             />
           )}
           {activeTab === "queue" && (
@@ -179,6 +194,8 @@ function DashboardShell() {
               queue={queue}
               categories={categories}
               departments={departments}
+              initialDeptFilter={queueDeptFilter}
+              initialSearch={queueSearchFilter}
               onSelectTicket={(g) => setActiveTicketId(g.grievance_id)}
             />
           )}

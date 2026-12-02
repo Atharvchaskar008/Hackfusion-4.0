@@ -11,9 +11,9 @@ interface CommandAssistantBarProps {
 }
 
 const QUICK_PROMPTS = [
+  "Which department & taluka need the most focus?",
   "What needs my attention right now?",
   "Which departments have open tasks right now?",
-  "Which categories breach SLAs most often?",
   "Explain how sensitive cases are protected here",
 ];
 
@@ -23,10 +23,10 @@ const TAB_LABELS: Record<string, string> = {
   teams: "Officers & Teams",
   duplicates: "Duplicate Incidents",
   sla: "Delay & SLA Watchdog",
-  map: "16-Taluka GIS Map",
-  history: "Dataset & Past Cases",
-  audit: "Decision Audit Trail",
-  guide: "How It Works & Principles",
+  map: "Nanded Area Map",
+  history: "Past Cases & Policies",
+  audit: "Decision Action Log",
+  guide: "How This Centre Works",
 };
 
 export function CommandAssistantBar({

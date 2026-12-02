@@ -35,6 +35,7 @@ def _deterministic_answer(
     departments: list[dict[str, Any]],
     duplicates: list[dict[str, Any]],
     sla_stats: dict[str, dict[str, Any]],
+    analytics: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     q = question.lower()
     cat_map = {c["category_id"]: c for c in categories}
@@ -48,6 +49,27 @@ def _deterministic_answer(
     ]
     sensitive = [g for g in live if g.get("sensitive") or g.get("identity_hiding")]
     disputed = [g for g in live if g["status"] == "Disputed"]
+
+    if any(w in q for w in ("area", "taluka", "focus", "attention", "hotspot", "most queries", "where")):
+        top_talukas = (analytics or {}).get("talukas", [])[:4]
+        top_depts = (analytics or {}).get("departments", [])[:3]
+        area_str = "; ".join(
+            f"{t['taluka']} ({t['combined_queries']} total: {t['live_total']} active, top issue {t['top_issue']})"
+            for t in top_talukas
+        )
+        dept_str = "; ".join(
+            f"{d['department_name']} ({d['focus_reason']})"
+            for d in top_depts
+        )
+        return {
+            "answer": (
+                f"Highest-load Nanded talukas: {area_str or 'No taluka data'}. "
+                f"Departments needing immediate attention: {dept_str or 'All steady'}."
+            ),
+            "referenced_grievance_ids": [g["grievance_id"] for g in urgent[:4]],
+            "suggested_tab": "overview",
+            "mode": "deterministic",
+        }
 
     if any(w in q for w in ("team", "who", "officer", "assign", "allocate", "department", "workload")):
         counts = Counter(g["department_id"] for g in live if g["status"] not in {"Closed", "Resolved", "Auto-Resolved"})
@@ -144,6 +166,7 @@ def answer_command_query(
     departments = repo.get_departments()
     duplicates = repo.list_duplicate_groups()
     sla_stats = repo.get_historical_sla_stats()
+    analytics = repo.get_command_analytics()
     work_orders = repo.list_work_orders()
     notifications = repo.list_notifications()
 
@@ -155,6 +178,7 @@ def answer_command_query(
             departments=departments,
             duplicates=duplicates,
             sla_stats=sla_stats,
+            analytics=analytics,
         )
 
     cat_map = {c["category_id"]: c for c in categories}
@@ -270,6 +294,9 @@ def answer_command_query(
             for d in departments
         ],
         "top_historical_delay_categories": top_sla,
+        "department_focus_ranking": analytics.get("departments", [])[:8],
+        "taluka_area_focus_ranking": analytics.get("talukas", [])[:8],
+        "focus_highlights": analytics.get("focus_highlights"),
         "keyword_matched_historical_cases": [
             {
                 "grievance_id": h["grievance_id"],
@@ -340,4 +367,5 @@ Live & Dataset Context:
             departments=departments,
             duplicates=duplicates,
             sla_stats=sla_stats,
+            analytics=analytics,
         )

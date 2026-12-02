@@ -55,6 +55,15 @@ def get_admin_queue(
     return _attach_aliases(repo, rows)
 
 
+@router.get("/admin/analytics")
+def get_admin_analytics(
+    _officer: AuthenticatedUser = Depends(require_officer),
+    repo: DatabaseRepository = Depends(get_repo),
+) -> dict:
+    """Department, taluka-area, and issue-category volume & attention breakdown."""
+    return repo.get_command_analytics()
+
+
 @router.get("/admin/grievances/{grievance_id}/full")
 def get_full_ticket_dossier(
     grievance_id: str,

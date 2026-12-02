@@ -95,10 +95,9 @@ export function OfficersTeamsPage({
             <Users className="w-4 h-4 text-emerald-700" />
             <span>Department Personnel &amp; Task Allocation Directory ({departments.length} Teams)</span>
           </h1>
-          <p className="text-slate-600 mt-0.5">
-            Every official department (`department_directory.csv`) and designated duty officer role
-            (`grievance_category_master.csv`) across all 16 Nanded talukas. Allocate or transfer any case
-            directly to a team below.
+          <p className="text-sm text-slate-600 mt-0.5">
+            All official district departments and designated duty officer roles across Nanded&apos;s 16 talukas.
+            Assign or reassign any active case below.
           </p>
         </div>
 
@@ -136,7 +135,7 @@ export function OfficersTeamsPage({
                   <div>
                     <div className="font-bold text-sm text-slate-900">{d.department_name}</div>
                     <div className="text-[11px] text-slate-500">
-                      Dataset Ref: <span className="font-mono">{d.department_id}</span> ·{" "}
+                      Dept Code <span className="font-mono">{d.department_id}</span> ·{" "}
                       {d.jurisdiction_type} (16 Nanded Talukas)
                     </div>
                   </div>

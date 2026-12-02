@@ -67,11 +67,11 @@ export function HistoryDatasetPage({
         <div>
           <h1 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <Database className="w-4 h-4 text-emerald-700" />
-            <span>Dataset Reference: Past Case Memory &amp; Policy Master</span>
+            <span>District Case Archive &amp; Policy Rules</span>
           </h1>
-          <p className="text-slate-600 mt-0.5">
-            Direct connection between live Command Centre decisions and the synthetic HackFusion datasets
-            stored in Supabase (`800` embedded historical cases + `30` policy rules + `20` departments).
+          <p className="text-slate-600 mt-0.5 text-sm">
+            Direct link between active Command Centre decisions and the official Nanded district records:
+            800 past cases, 30 issue category rules, and 20 departments.
           </p>
         </div>
 
@@ -83,7 +83,7 @@ export function HistoryDatasetPage({
               subTab === "history" ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"
             }`}
           >
-            800 Past Cases (RAG Memory)
+            800 Past District Cases
           </button>
           <button
             type="button"

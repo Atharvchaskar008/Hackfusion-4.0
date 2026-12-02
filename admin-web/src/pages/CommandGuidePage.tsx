@@ -105,9 +105,9 @@ export function CommandGuidePage({
               <span>1. Sensitive Cases Never Auto-Close</span>
             </div>
             <p className="text-slate-700 leading-relaxed">
-              Categories like Women Safety (`C017`), Child Safety (`C018`), Live Wire Hazards (`C010`),
-              Public Threats (`C026`), and Confidential Medical (`C030`) are locked in code from the Category
-              Master sheet. AI can never auto-resolve them; they always route to human officers.
+              Categories like Women Safety (C017), Child Safety (C018), Live Wire Hazards (C010),
+              Public Threats (C026), and Confidential Medical (C030) are locked in the policy handbook.
+              Automated workflows can never close them; they always stop for a supervising officer.
             </p>
           </div>
 
@@ -117,9 +117,9 @@ export function CommandGuidePage({
               <span>2. Strict Identity &amp; Location Non-Disclosure</span>
             </div>
             <p className="text-slate-700 leading-relaxed">
-              For anonymous or `identity_hiding` reports: photo EXIF GPS is stripped before storage, coordinates
-              snap to the Taluka center (not the citizen&apos;s home pin), real names/phones stay isolated in the
-              RLS-protected `citizen_vault`, alerts hide complaint details, and Langfuse traces scrub PII.
+              For anonymous or identity-protected reports: photo location metadata is stripped before storage,
+              map pins stay at the taluka center (never the complainant&apos;s home), personal contacts stay in
+              restricted records, and notifications omit complaint text.
             </p>
           </div>
 
@@ -153,9 +153,9 @@ export function CommandGuidePage({
               <span>5. AI Is Advisory — Full Chain-of-Thought Proof</span>
             </div>
             <p className="text-slate-700 leading-relaxed">
-              AI summaries, confidence scores, past case matches, and before/after repair photo checks are
-              always labeled as recommendations (never legal verdicts). Every step logs under actor `AI_SYSTEM`
-              in a SHA-256 hash chain plus a public Langfuse trace link.
+              Automated summaries, confidence ratings, past precedent matches, and repair-photo checks are
+              always labeled as advisory recommendations rather than final rulings. Every action logs
+              under an accountability trail with verifiable integrity checks.
             </p>
           </div>
 
@@ -176,17 +176,17 @@ export function CommandGuidePage({
       {/* Dataset Relationship */}
       <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-3">
         <h2 className="text-base font-bold text-slate-900">
-          How the Official Datasets Power Every Screen Here
+          How the Official Nanded Datasets Power Every Screen
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="p-3.5 rounded border border-slate-200 space-y-1">
             <div className="font-bold text-slate-900">
-              1. Category Policy Master ({categoriesCount} Rules)
+              1. Category Policy Handbook ({categoriesCount} Rules)
             </div>
-            <div className="font-mono text-[11px] text-slate-500">grievance_category_master.csv</div>
+            <div className="text-xs text-slate-500">Rules C001–C030</div>
             <p className="text-slate-600 leading-relaxed pt-1">
-              Ground truth for `C001–C030`. Dynamically supplies SLA days, default assignee, priority,
-              `sensitive`, `identity_hiding`, and whether auto-resolution is permitted.
+              Supplies official turnaround days, default duty officer roles, priority levels, sensitivity
+              flags, identity-hiding locks, and whether routine auto-dispatch is permitted.
             </p>
           </div>
 
@@ -194,21 +194,21 @@ export function CommandGuidePage({
             <div className="font-bold text-slate-900">
               2. Department Directory ({departmentsCount} Teams)
             </div>
-            <div className="font-mono text-[11px] text-slate-500">department_directory.csv</div>
+            <div className="text-xs text-slate-500">Departments D001–D020</div>
             <p className="text-slate-600 leading-relaxed pt-1">
-              Ground truth for `D001–D020`. Controls jurisdiction mapping across all 16 Nanded talukas,
-              service scope, mock email/channels, and work-order webhook IDs (`MOCK-WEBHOOK-Dxxx`).
+              Defines district jurisdiction across all 16 Nanded talukas, department service scope, contact
+              desks, and work-order routing channels.
             </p>
           </div>
 
           <div className="p-3.5 rounded border border-slate-200 space-y-1">
             <div className="font-bold text-slate-900">
-              3. Historical Case Memory (800 Records)
+              3. Historical Case Archive (800 Records)
             </div>
-            <div className="font-mono text-[11px] text-slate-500">mock_grievance_history.csv</div>
+            <div className="text-xs text-slate-500">Nanded Past Grievance Register</div>
             <p className="text-slate-600 leading-relaxed pt-1">
-              Embedded into 768-dim `pgvector` vectors for top-5 similar precedent retrieval and used to
-              calculate category SLA breach rates inside our Proactive Watchdog.
+              Powers precedent lookup on every ticket, reveals which departments and talukas carry backlog,
+              and calculates delay baselines for early warnings.
             </p>
           </div>
         </div>

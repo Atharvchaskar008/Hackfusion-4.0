@@ -77,7 +77,7 @@ export function Layout({
         {
           id: "overview",
           label: "Command Overview",
-          subtitle: "What happened & priorities",
+          subtitle: "Focus areas, trends & priorities",
           icon: Compass,
           badge: stats.needsDecision || undefined,
           badgeTone: "bg-amber-400 text-slate-950",
@@ -85,7 +85,7 @@ export function Layout({
         {
           id: "queue",
           label: "Active Cases",
-          subtitle: "Plain-English case queue",
+          subtitle: "Live complaints & status",
           icon: LayoutList,
           badge: stats.total || undefined,
           badgeTone: "bg-slate-700 text-slate-100",
@@ -93,7 +93,7 @@ export function Layout({
         {
           id: "duplicates",
           label: "Duplicate Incidents",
-          subtitle: "Grouped (no silent drops)",
+          subtitle: "Linked repeat reports",
           icon: CopyCheck,
           badge: stats.clusters || undefined,
           badgeTone: "bg-sky-500 text-white",
@@ -101,7 +101,7 @@ export function Layout({
         {
           id: "sla",
           label: "Delay & SLA Watchdog",
-          subtitle: "Early escalation & outbox",
+          subtitle: "Deadline risks & citizen alerts",
           icon: AlertTriangle,
           badge: stats.slaAtRisk || undefined,
           badgeTone: "bg-rose-500 text-white",
@@ -114,38 +114,38 @@ export function Layout({
         {
           id: "teams",
           label: "Officers & Teams",
-          subtitle: "Allocate cases to personnel",
+          subtitle: "Assign cases to departments",
           icon: Users,
           badge: stats.teams || undefined,
           badgeTone: "bg-slate-700 text-slate-100",
         },
         {
           id: "map",
-          label: "16-Taluka GIS Map",
-          subtitle: "Privacy-safe hotspot view",
+          label: "Nanded Area Map",
+          subtitle: "Complaints across 16 talukas",
           icon: MapPin,
         },
       ],
     },
     {
-      heading: "Datasets, Proof & SOP",
+      heading: "Records, Proof & Handbook",
       items: [
         {
           id: "history",
-          label: "Dataset & Past Cases",
-          subtitle: "800 records & 30 policies",
+          label: "Past Cases & Policies",
+          subtitle: "800 district records & 30 rules",
           icon: Database,
         },
         {
           id: "audit",
-          label: "Decision Audit Trail",
-          subtitle: "AI_SYSTEM & officer log",
+          label: "Decision Action Log",
+          subtitle: "Verified officer & system ledger",
           icon: ShieldCheck,
         },
         {
           id: "guide",
-          label: "How It Works & Principles",
-          subtitle: "Manual, SOP & guardrails",
+          label: "How This Centre Works",
+          subtitle: "Operating guide & principles",
           icon: BookOpen,
         },
       ],
@@ -167,8 +167,8 @@ export function Layout({
               </div>
             </div>
           </div>
-          <p className="text-[11px] text-slate-400 mt-2 leading-snug hidden md:block">
-            Plain-English AI triage with human oversight, identity protection, and department routing.
+          <p className="text-xs text-slate-400 mt-2 leading-snug hidden md:block">
+            District grievance analysis, department allocation, privacy safeguards, and citizen follow-up.
           </p>
         </div>
 

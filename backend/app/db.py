@@ -366,6 +366,385 @@ class DatabaseRepository:
             }
         return out
 
+    def get_command_analytics(self) -> dict[str, Any]:
+        """Aggregate live + 800-record dataset workload across departments, talukas, and categories."""
+        from collections import Counter
+
+        def _parse_day(val: Any) -> Any:
+            if not val:
+                return None
+            if isinstance(val, datetime):
+                return val.date()
+            if hasattr(val, "year") and hasattr(val, "month"):
+                return val
+            try:
+                return datetime.strptime(str(val)[:10], "%Y-%m-%d").date()
+            except ValueError:
+                return None
+
+        if self._pool is not None:
+            with self._pool.connection() as conn:
+                hist_rows = conn.execute(
+                    """
+                    SELECT grievance_id, category_id, category, subcategory, department_id,
+                           broad_location_taluka, broad_location_locality, submission_date,
+                           resolution_date, status, citizen_feedback, sla_days, sensitive, identity_hiding
+                    FROM historical_grievances
+                    """
+                ).fetchall()
+        else:
+            hist_rows = list(self._historical)
+
+        live_rows = self.list_grievances(limit=500)
+        depts = self.get_departments()
+        cats = self.get_categories()
+        cat_map = {c["category_id"]: c for c in cats}
+        dept_map = {d["department_id"]: d for d in depts}
+
+        urgent_statuses = {"In Review", "Disputed", "Escalated", "Submitted"}
+        closed_live_statuses = {"Closed", "Resolved", "Auto-Resolved"}
+        open_hist_statuses = {"Submitted", "In Progress"}
+
+        # Department accumulators
+        dept_buckets: dict[str, dict[str, Any]] = {
+            d["department_id"]: {
+                "department_id": d["department_id"],
+                "department_name": d["department_name"],
+                "service_scope": d["service_scope"],
+                "live_total": 0,
+                "live_open": 0,
+                "live_urgent": 0,
+                "live_sla_risk": 0,
+                "historical_total": 0,
+                "historical_open": 0,
+                "historical_resolved": 0,
+                "historical_breached": 0,
+                "historical_satisfied": 0,
+                "historical_not_satisfied": 0,
+                "_res_days": [],
+            }
+            for d in depts
+        }
+
+        # Taluka accumulators
+        taluka_buckets: dict[str, dict[str, Any]] = {}
+        taluka_localities: dict[str, Counter[str]] = {}
+        taluka_issues: dict[str, Counter[str]] = {}
+
+        def _ensure_taluka(name: str) -> dict[str, Any]:
+            if name not in taluka_buckets:
+                taluka_buckets[name] = {
+                    "taluka": name,
+                    "live_total": 0,
+                    "live_open": 0,
+                    "live_sensitive": 0,
+                    "live_sla_risk": 0,
+                    "historical_total": 0,
+                    "historical_open": 0,
+                    "historical_breached": 0,
+                }
+                taluka_localities[name] = Counter()
+                taluka_issues[name] = Counter()
+            return taluka_buckets[name]
+
+        # Category accumulators
+        cat_buckets: dict[str, dict[str, Any]] = {
+            c["category_id"]: {
+                "category_id": c["category_id"],
+                "category": c["category"],
+                "subcategory": c["subcategory"],
+                "department_id": c["department_id"] if "department_id" in c else c["responsible_department_id"],
+                "department_name": c["responsible_department"],
+                "sla_days": c["sla_days"],
+                "sensitive": bool(c["sensitive"]),
+                "live_total": 0,
+                "live_open": 0,
+                "historical_total": 0,
+                "historical_open": 0,
+                "historical_resolved": 0,
+                "historical_breached": 0,
+                "historical_satisfied": 0,
+                "historical_not_satisfied": 0,
+                "_res_days": [],
+            }
+            for c in cats
+        }
+
+        hist_open_total = 0
+        hist_resolved_total = 0
+        hist_breached_total = 0
+        hist_sat_total = 0
+        hist_unsat_total = 0
+
+        for h in hist_rows:
+            did = h.get("department_id") or ""
+            cid = h.get("category_id") or ""
+            taluka = (h.get("broad_location_taluka") or "Nanded").strip()
+            locality = (h.get("broad_location_locality") or "").strip()
+            fb = str(h.get("citizen_feedback") or "").strip().lower()
+            is_open = h.get("status") in open_hist_statuses
+            is_sensitive = bool(h.get("sensitive") or h.get("identity_hiding"))
+
+            d1 = _parse_day(h.get("submission_date"))
+            d2 = _parse_day(h.get("resolution_date"))
+            days = (d2 - d1).days if d1 and d2 else None
+            breached = days is not None and days > int(h.get("sla_days") or 7)
+
+            if is_open:
+                hist_open_total += 1
+            if days is not None:
+                hist_resolved_total += 1
+            if breached:
+                hist_breached_total += 1
+            if fb == "satisfied":
+                hist_sat_total += 1
+            elif fb == "not satisfied":
+                hist_unsat_total += 1
+
+            if did in dept_buckets:
+                db = dept_buckets[did]
+                db["historical_total"] += 1
+                if is_open:
+                    db["historical_open"] += 1
+                if days is not None:
+                    db["historical_resolved"] += 1
+                    db["_res_days"].append(days)
+                if breached:
+                    db["historical_breached"] += 1
+                if fb == "satisfied":
+                    db["historical_satisfied"] += 1
+                elif fb == "not satisfied":
+                    db["historical_not_satisfied"] += 1
+
+            tb = _ensure_taluka(taluka)
+            tb["historical_total"] += 1
+            if is_open:
+                tb["historical_open"] += 1
+            if breached:
+                tb["historical_breached"] += 1
+            if locality and not is_sensitive:
+                taluka_localities[taluka][locality] += 1
+            sub_label = h.get("subcategory") or cat_map.get(cid, {}).get("subcategory") or cid
+            if sub_label:
+                taluka_issues[taluka][sub_label] += 1
+
+            if cid in cat_buckets:
+                cb = cat_buckets[cid]
+                cb["historical_total"] += 1
+                if is_open:
+                    cb["historical_open"] += 1
+                if days is not None:
+                    cb["historical_resolved"] += 1
+                    cb["_res_days"].append(days)
+                if breached:
+                    cb["historical_breached"] += 1
+                if fb == "satisfied":
+                    cb["historical_satisfied"] += 1
+                elif fb == "not satisfied":
+                    cb["historical_not_satisfied"] += 1
+
+        live_open_total = 0
+        live_urgent_total = 0
+        live_sensitive_total = 0
+        live_disputed_total = 0
+        live_risk_total = 0
+
+        for g in live_rows:
+            did = g.get("department_id") or ""
+            cid = g.get("category_id") or ""
+            taluka = (g.get("broad_location_taluka") or "Nanded").strip()
+            locality = (g.get("broad_location_locality") or "").strip()
+            is_open = g.get("status") not in closed_live_statuses
+            is_risk = g.get("sla_alert_status") in {"AT_RISK", "BREACHED", "ESCALATED"}
+            is_urgent = g.get("status") in urgent_statuses or is_risk
+            is_sensitive = bool(g.get("sensitive") or g.get("identity_hiding"))
+
+            if is_open:
+                live_open_total += 1
+            if is_urgent:
+                live_urgent_total += 1
+            if is_sensitive:
+                live_sensitive_total += 1
+            if g.get("status") == "Disputed":
+                live_disputed_total += 1
+            if is_risk:
+                live_risk_total += 1
+
+            if did in dept_buckets:
+                db = dept_buckets[did]
+                db["live_total"] += 1
+                if is_open:
+                    db["live_open"] += 1
+                if is_urgent:
+                    db["live_urgent"] += 1
+                if is_risk:
+                    db["live_sla_risk"] += 1
+
+            tb = _ensure_taluka(taluka)
+            tb["live_total"] += 1
+            if is_open:
+                tb["live_open"] += 1
+            if is_sensitive:
+                tb["live_sensitive"] += 1
+            if is_risk:
+                tb["live_sla_risk"] += 1
+            if locality and not is_sensitive:
+                taluka_localities[taluka][locality] += 1
+            sub_label = cat_map.get(cid, {}).get("subcategory") or cid
+            if sub_label:
+                taluka_issues[taluka][sub_label] += 1
+
+            if cid in cat_buckets:
+                cb = cat_buckets[cid]
+                cb["live_total"] += 1
+                if is_open:
+                    cb["live_open"] += 1
+
+        dept_list: list[dict[str, Any]] = []
+        for db in dept_buckets.values():
+            res_days = db.pop("_res_days")
+            resolved = db["historical_resolved"]
+            breach_rate = round(db["historical_breached"] / resolved, 3) if resolved else 0.0
+            sat_rate = round(db["historical_satisfied"] / resolved, 3) if resolved else 0.0
+            avg_days = round(sum(res_days) / len(res_days), 1) if res_days else 0.0
+            combined = db["live_total"] + db["historical_total"]
+            score = round(
+                db["live_urgent"] * 24
+                + db["live_sla_risk"] * 15
+                + db["live_open"] * 8
+                + breach_rate * 40
+                + db["historical_open"] * 0.5
+                + db["historical_not_satisfied"] * 1.4,
+                1,
+            )
+            level = (
+                "High Focus"
+                if (db["live_urgent"] > 0 or score >= 45.0)
+                else ("Watch" if (score >= 25.0 or db["live_open"] > 0) else "Steady")
+            )
+            reasons: list[str] = []
+            if db["live_urgent"] > 0:
+                reasons.append(f"{db['live_urgent']} active needing decision")
+            elif db["live_open"] > 0:
+                reasons.append(f"{db['live_open']} active open")
+            if db["historical_breached"] > 0:
+                reasons.append(f"{db['historical_breached']} delayed in past records")
+            if db["historical_open"] > 0:
+                reasons.append(f"{db['historical_open']} unresolved in dataset")
+            if db["historical_not_satisfied"] > 0:
+                reasons.append(f"{db['historical_not_satisfied']} dissatisfied ratings")
+            db.update(
+                {
+                    "combined_queries": combined,
+                    "breach_rate": breach_rate,
+                    "satisfaction_rate": sat_rate,
+                    "avg_resolution_days": avg_days,
+                    "attention_score": score,
+                    "attention_level": level,
+                    "focus_reason": " · ".join(reasons[:3]) if reasons else "Operating within target limits",
+                }
+            )
+            dept_list.append(db)
+        dept_list.sort(key=lambda x: (x["attention_score"], x["combined_queries"]), reverse=True)
+
+        taluka_list: list[dict[str, Any]] = []
+        for tname, tb in taluka_buckets.items():
+            combined = tb["live_total"] + tb["historical_total"]
+            locs = [
+                {"locality": loc, "count": cnt}
+                for loc, cnt in taluka_localities[tname].most_common(3)
+            ]
+            top_issue_pair = taluka_issues[tname].most_common(1)
+            top_issue = top_issue_pair[0][0] if top_issue_pair else "General Civic"
+            score = round(
+                tb["live_open"] * 12
+                + tb["live_sla_risk"] * 15
+                + tb["live_sensitive"] * 10
+                + tb["historical_open"] * 0.8
+                + tb["historical_breached"] * 0.6
+                + combined * 0.25,
+                1,
+            )
+            level = (
+                "High Focus"
+                if (tb["live_sla_risk"] > 0 or tb["live_sensitive"] > 0 or score >= 45.0)
+                else ("Watch" if (score >= 35.0 or tb["live_open"] > 0) else "Steady")
+            )
+            reasons = []
+            if tb["live_total"] > 0:
+                reasons.append(f"{tb['live_total']} active")
+            if tb["historical_open"] > 0:
+                reasons.append(f"{tb['historical_open']} open backlog")
+            if tb["historical_breached"] > 0:
+                reasons.append(f"{tb['historical_breached']} delayed past cases")
+            tb.update(
+                {
+                    "combined_queries": combined,
+                    "top_issue": top_issue,
+                    "top_localities": locs,
+                    "attention_score": score,
+                    "attention_level": level,
+                    "focus_reason": " · ".join(reasons[:3]) if reasons else "Balanced load",
+                }
+            )
+            taluka_list.append(tb)
+        taluka_list.sort(key=lambda x: (x["attention_score"], x["combined_queries"]), reverse=True)
+
+        cat_list: list[dict[str, Any]] = []
+        for cb in cat_buckets.values():
+            res_days = cb.pop("_res_days")
+            resolved = cb["historical_resolved"]
+            cb["combined_queries"] = cb["live_total"] + cb["historical_total"]
+            cb["breach_rate"] = round(cb["historical_breached"] / resolved, 3) if resolved else 0.0
+            cb["satisfaction_rate"] = round(cb["historical_satisfied"] / resolved, 3) if resolved else 0.0
+            cb["avg_resolution_days"] = round(sum(res_days) / len(res_days), 1) if res_days else 0.0
+            cat_list.append(cb)
+        cat_list.sort(key=lambda x: (x["combined_queries"], x["historical_breached"]), reverse=True)
+
+        top_dept = dept_list[0] if dept_list else None
+        top_taluka = taluka_list[0] if taluka_list else None
+        top_cat = cat_list[0] if cat_list else None
+
+        return {
+            "summary": {
+                "live_total": len(live_rows),
+                "live_open": live_open_total,
+                "live_needs_review": live_urgent_total,
+                "live_sensitive": live_sensitive_total,
+                "live_disputed": live_disputed_total,
+                "live_at_risk": live_risk_total,
+                "historical_total": len(hist_rows),
+                "historical_open": hist_open_total,
+                "historical_resolved": hist_resolved_total,
+                "historical_breached": hist_breached_total,
+                "historical_satisfied": hist_sat_total,
+                "historical_not_satisfied": hist_unsat_total,
+                "departments_count": len(depts),
+                "categories_count": len(cats),
+                "talukas_count": len(taluka_list),
+            },
+            "focus_highlights": {
+                "top_department_id": top_dept["department_id"] if top_dept else None,
+                "top_department_name": top_dept["department_name"] if top_dept else "No department",
+                "top_department_reason": top_dept["focus_reason"] if top_dept else "",
+                "top_taluka_name": top_taluka["taluka"] if top_taluka else "Nanded",
+                "top_taluka_reason": (
+                    f"{top_taluka['combined_queries']} combined complaints · Top issue: {top_taluka['top_issue']}"
+                    if top_taluka
+                    else ""
+                ),
+                "top_category_name": top_cat["subcategory"] if top_cat else "Civic Infrastructure",
+                "top_category_reason": (
+                    f"{top_cat['combined_queries']} cases ({int(top_cat['breach_rate'] * 100)}% past delayed)"
+                    if top_cat
+                    else ""
+                ),
+            },
+            "departments": dept_list,
+            "talukas": taluka_list,
+            "categories": cat_list,
+        }
+
     # ------------------------------------------------------------------
     # Citizen Vault (Isolated PII)
     # ------------------------------------------------------------------

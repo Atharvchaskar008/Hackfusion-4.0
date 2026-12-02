@@ -33,11 +33,10 @@ export function HotspotMapPage({ token }: HotspotMapPageProps) {
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="p-3 bg-white border border-slate-200 rounded text-slate-600">
-        <span className="font-semibold text-slate-900">Privacy-Safe GIS Hotspot Map:</span>{" "}
-        Sensitive and <span className="font-mono">identity_hiding</span> tickets are aggregated
-        strictly at taluka-centroid level. Precise civic pins are plotted only for non-sensitive
-        infrastructure reports.
+      <div className="p-4 bg-white border border-slate-200 rounded-lg text-sm text-slate-700">
+        <span className="font-semibold text-slate-900">Nanded District Complaint Map (16 Talukas):</span>{" "}
+        Sensitive and identity-protected reports are grouped at the taluka level only. Street-level markers
+        are displayed strictly for public infrastructure and civic works issues.
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

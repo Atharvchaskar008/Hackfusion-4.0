@@ -217,6 +217,15 @@ def test_full_dossier_custom_outreach_and_command_assistant(
         assert "harassment" not in item["message_body"].lower()
         assert "leak attempt" not in item["message_body"].lower()
 
+    # Analytics & Focus Center endpoint
+    analytics = client.get("/api/admin/analytics", headers=officer_headers)
+    assert analytics.status_code == 200
+    a_data = analytics.json()
+    assert a_data["summary"]["historical_total"] == 800
+    assert len(a_data["departments"]) == 20
+    assert len(a_data["talukas"]) == 16
+    assert a_data["focus_highlights"]["top_department_name"]
+
     # Command Centre natural-language assistant
     assist = client.post(
         "/api/admin/assistant",

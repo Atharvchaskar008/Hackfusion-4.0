@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Category, Department, Grievance } from "../lib/api";
 import {
   buildTicketStory,
@@ -13,6 +13,8 @@ interface QueuePageProps {
   queue: Grievance[];
   categories: Category[];
   departments: Department[];
+  initialDeptFilter?: string;
+  initialSearch?: string;
   onSelectTicket: (ticket: Grievance) => void;
 }
 
@@ -29,12 +31,22 @@ export function QueuePage({
   queue,
   categories,
   departments,
+  initialDeptFilter = "",
+  initialSearch = "",
   onSelectTicket,
 }: QueuePageProps) {
-  const [search, setSearch] = useState("");
-  const [deptFilter, setDeptFilter] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  const [deptFilter, setDeptFilter] = useState(initialDeptFilter);
   const [statusFilter, setStatusFilter] = useState("");
   const [preset, setPreset] = useState<QuickPreset>("all");
+
+  useEffect(() => {
+    setDeptFilter(initialDeptFilter);
+  }, [initialDeptFilter]);
+
+  useEffect(() => {
+    setSearch(initialSearch);
+  }, [initialSearch]);
 
   const catMap = useMemo(
     () => new Map(categories.map((c) => [c.category_id, c])),
@@ -162,6 +174,21 @@ export function QueuePage({
               </option>
             ))}
           </select>
+
+          {(search || deptFilter || statusFilter || preset !== "all") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setDeptFilter("");
+                setStatusFilter("");
+                setPreset("all");
+              }}
+              className="px-2.5 py-1.5 rounded border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium"
+            >
+              Clear Filters
+            </button>
+          )}
 
           <span className="ml-auto text-slate-500">
             Showing {filtered.length} of {queue.length} cases
