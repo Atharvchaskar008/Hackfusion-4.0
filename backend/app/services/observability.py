@@ -87,10 +87,12 @@ class TraceSession:
                 input=safe_in,
             )
             obs = cm.__enter__()
-            yield output_bucket
         except Exception:
+            cm = None
+            obs = None
+
+        try:
             yield output_bucket
-            raise
         finally:
             if cm is not None:
                 if obs is not None and output_bucket:
