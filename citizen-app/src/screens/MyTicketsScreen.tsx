@@ -52,6 +52,10 @@ export function MyTicketsScreen({
 
   useEffect(() => {
     void loadTickets();
+    const timer = setInterval(() => {
+      void loadTickets();
+    }, 15000);
+    return () => clearInterval(timer);
   }, [loadTickets]);
 
   useEffect(() => {
@@ -98,10 +102,36 @@ export function MyTicketsScreen({
         </TouchableOpacity>
       </View>
 
+      <View style={styles.syncStrip}>
+        <View style={styles.syncDot} />
+        <Text style={styles.syncText}>
+          Live Synced with Command Centre · Updates every 15s
+        </Text>
+      </View>
+
+      <View style={styles.kpiRow}>
+        <View style={styles.kpiCard}>
+          <Text style={styles.kpiLabel}>Filed</Text>
+          <Text style={styles.kpiValue}>{tickets.length}</Text>
+        </View>
+        <View style={styles.kpiCard}>
+          <Text style={styles.kpiLabel}>In Action</Text>
+          <Text style={[styles.kpiValue, { color: "#2563eb" }]}>
+            {tickets.filter((x) => x.status !== "Resolved" && x.status !== "Auto-Resolved").length}
+          </Text>
+        </View>
+        <View style={styles.kpiCard}>
+          <Text style={styles.kpiLabel}>Resolved</Text>
+          <Text style={[styles.kpiValue, { color: "#047857" }]}>
+            {tickets.filter((x) => x.status === "Resolved" || x.status === "Auto-Resolved").length}
+          </Text>
+        </View>
+      </View>
+
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {loading && tickets.length === 0 ? (
-        <ActivityIndicator size="small" color="#0f172a" style={{ marginTop: 20 }} />
+        <ActivityIndicator size="small" color="#2563eb" style={{ marginTop: 20 }} />
       ) : null}
 
       {!loading && tickets.length === 0 ? (
@@ -139,38 +169,64 @@ export function MyTicketsScreen({
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 14, paddingBottom: 32 },
+  container: { padding: 8, paddingBottom: 32 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12,
+    marginBottom: 8,
   },
   title: { fontSize: 16, fontWeight: "800", color: "#0f172a" },
   refreshBtn: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    backgroundColor: "#ffffff",
-  },
-  refreshText: { fontSize: 12, fontWeight: "700", color: "#1d4ed8" },
-  error: { color: "#dc2626", fontSize: 12, marginBottom: 10 },
-  emptyCard: {
-    backgroundColor: "#ffffff",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
-    padding: 16,
+    borderColor: "#bfdbfe",
+    backgroundColor: "#eff6ff",
   },
-  emptyText: { fontSize: 13, color: "#64748b" },
+  refreshText: { fontSize: 12, fontWeight: "700", color: "#1d4ed8" },
+  syncStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: "#eff6ff",
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    marginBottom: 10,
+  },
+  syncDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#2563eb" },
+  syncText: { fontSize: 11, fontWeight: "600", color: "#1e40af" },
+  kpiRow: { flexDirection: "row", gap: 8, marginBottom: 12 },
+  kpiCard: {
+    flex: 1,
+    backgroundColor: "#ffffff",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    padding: 10,
+    alignItems: "center",
+  },
+  kpiLabel: { fontSize: 11, fontWeight: "600", color: "#64748b" },
+  kpiValue: { fontSize: 18, fontWeight: "800", color: "#0f172a", marginTop: 2 },
+  error: { color: "#be123c", fontSize: 12, marginBottom: 10 },
+  emptyCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#dbeafe",
+    padding: 18,
+  },
+  emptyText: { fontSize: 13, color: "#475569" },
   card: {
     backgroundColor: "#ffffff",
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
-    padding: 12,
+    borderColor: "#e2e8f0",
+    padding: 14,
     marginBottom: 10,
   },
   cardTop: {
@@ -183,12 +239,14 @@ const styles = StyleSheet.create({
   statusChip: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#1e293b",
-    backgroundColor: "#e2e8f0",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    color: "#1e40af",
+    backgroundColor: "#eff6ff",
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: 10,
   },
-  summaryText: { fontSize: 13, color: "#334155", marginBottom: 6 },
-  metaText: { fontSize: 11, color: "#64748b" },
+  summaryText: { fontSize: 13, color: "#334155", marginBottom: 6, lineHeight: 18 },
+  metaText: { fontSize: 11, color: "#64748b", fontWeight: "500" },
 });

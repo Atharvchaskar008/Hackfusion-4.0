@@ -1,145 +1,71 @@
-# Nivaran — Agentic AI for Intelligent Grievance Redressal
+# Nivaran — Agentic AI Civic Grievance Redressal Platform
 
-[![HackFusion 4.0](https://img.shields.io/badge/HackFusion%204.0-Agentic%20AI%20Track-55FF55?style=flat-square&logo=github)](https://hackfusion.in/)
-[![Backend](https://img.shields.io/badge/Backend-FastAPI%20%2B%20LangGraph-009688?style=flat-square&logo=fastapi)](https://fastapi.tiangolo.com/)
-[![Database](https://img.shields.io/badge/Database-Supabase%20PostgreSQL%20%2B%20pgvector-3ECF8E?style=flat-square&logo=supabase)](https://supabase.com/)
-[![AI](https://img.shields.io/badge/AI-Gemini%202.5%20Flash%20%2B%20Embedding%202-4285F4?style=flat-square&logo=google)](https://ai.google.dev/)
-[![Frontend](https://img.shields.io/badge/Frontend-React%20%2B%20Expo%20React%20Native-61DAFB?style=flat-square&logo=react)](https://react.dev/)
-[![Observability](https://img.shields.io/badge/Observability-Langfuse%20Traces-FFAA00?style=flat-square)](https://langfuse.com/)
+**Nivaran** is a production-deployed, multi-surface civic grievance intelligence and command system built for **Nanded District** (HackFusion 4.0). It connects citizens directly to municipal/district authorities across **Android (`Expo React Native`)**, an **Officer Command Centre (`React + TypeScript + Vite`)**, and a **5-Node LangGraph + FastAPI + Supabase (`pgvector`) AI Orchestration Backend**.
 
-> **HackFusion 4.0 Official Problem Statement:** Transform a traditional submit-and-wait civic grievance portal into an autonomous, policy-safe, proactive, multi-agent redressal ecosystem — featuring multilingual voice/text intake, RAG case memory, privacy-preserving identity isolation, duplicate clustering without silent drops, proactive SLA escalation, and end-to-end Chain-of-Thought observability.
+> **Live Command Centre & API:** [`https://nivaran.3.27.224.177.sslip.io`](https://nivaran.3.27.224.177.sslip.io)  
+> **Interactive OpenAPI Docs:** [`https://nivaran.3.27.224.177.sslip.io/docs`](https://nivaran.3.27.224.177.sslip.io/docs)
 
 ---
 
-## Table of Contents
-1. [Executive Overview](#executive-overview)
-2. [System Architecture](#system-architecture)
-3. [Safety, Privacy & Policy Guardrails](#safety-privacy--policy-guardrails)
-4. [Dataset Schema & Relational Model](#dataset-schema--relational-model)
-5. [Mock Backend REST API Reference](#mock-backend-rest-api-reference)
-6. [Repository Structure](#repository-structure)
-7. [Quickstart & Local Development](#quickstart--local-development)
-8. [The 3 Mandatory Demo Scenarios](#the-3-mandatory-demo-scenarios)
-9. [Observability & Auditability](#observability--auditability)
+## Core Architectural Principles
 
----
-
-## Executive Overview
-
-Traditional grievance portals force citizens to navigate rigid English forms and wait with zero visibility, while human officers struggle with unstructured complaints, duplicate reports, missed SLA deadlines, and high-risk sensitive cases.
-
-**This platform replaces the static complaint box with two connected apps powered by one policy-enforced Agentic AI backend:**
-
-- **Citizen Mobile App (`citizen-app/`, React Native Expo — Android APK + Web):**
-  - Conversational complaint intake in **Marathi, Hindi, and English** via text, native voice recording (`gemini-2.5-flash` speech-to-text + translation), and optional geo-tagged photo upload.
-  - Mandatory **Citizen Confirmation Gate** showing extracted category, urgency, location, and missing details before submission.
-  - On-demand **ElevenLabs TTS** audio readout for accessibility, real-time status tracking, and a **Confirm / Dispute Resolution** loop (disputes automatically reopen tickets for human review).
-- **Officer / Admin Dashboard (`admin-web/`, React + Vite + TypeScript + Tailwind + React-Leaflet):**
-  - Prioritized queue displaying AI summary, plain-English **AI Admin Explanation**, sentiment, confidence score, policy-gate reasoning, and top-$k$ retrieved historical precedents (`GRV-xxxxx`).
-  - **Duplicate Incident Cluster Manager** and **Proactive SLA Breach / Escalation Console**.
-  - **16-Taluka Nanded GIS Hotspot Map** (with taluka-level aggregation for `identity_hiding` cases).
-  - Tamper-evident **`AI_SYSTEM` Audit Log** with one-click links to live public **Langfuse** traces.
+1. **Deterministic Policy Gate Overrides AI Decisions:** LLMs extract, translate, summarize, and recommend — they **never** override statutory rules. `policy_gate_node` reads `grievance_category_master` (`sensitive`, `identity_hiding`, `auto_resolution_allowed`) and deterministically forces `human_review_required = True`, `ai_auto_closed = False`, PII masking (`ANON-xxxx`), and taluka-level coordinates on all sensitive or low-confidence (`< 0.85`) tickets.
+2. **PII Isolation & Zero-Leakage Telemetry:** Citizen names, phone numbers, emails, and exact street coordinates reside exclusively in an RLS-protected `citizen_vault` table. Complaints are scrubbed via `scrub_pii()` before reaching Gemini embeddings, RAG search, Langfuse traces, or public logs; uploaded images have EXIF GPS tags stripped with `Pillow` when identity protection is enabled.
+3. **Non-Destructive Duplicate Clustering:** Semantically similar grievances filed within the same taluka over a `14`-day window (`cosine >= 0.82`) are linked via `duplicate_groups` for officer batch triage while preserving every citizen's individual `grievance_id` and SLA timer.
+4. **Data-Grounded SLA Risk Prediction:** Every ticket's SLA deadline (`due_at`), breach risk (`sla_risk_score`), and alert status (`AT_RISK` / `ESCALATED` / `BREACHED`) are computed using historical resolution delays across all `800` baseline Nanded grievances.
+5. **Privacy-Locked Citizen Outreach & Voice Agent:** Multi-channel dispatch (WhatsApp Cloud API, Twilio SMS, Email, and Autonomous Twilio Calling Agent with ElevenLabs audio & DTMF `voice-gather`) automatically triggers a **`WITHHELD_SAFETY_LOCK`** whenever `identity_hiding = True` so domestic/women-safety/harassment alerts never appear on shared lock screens.
+6. **Tamper-Evident Audit Ledger & Full Traceability:** Every AI and human officer transition appends a SHA-256 hash-chained row (`prev_hash -> entry_hash`) to `audit_logs` alongside a direct public Langfuse trace link (`langfuse_trace_url`).
 
 ---
 
 ## System Architecture
 
 ```mermaid
-flowchart LR
-    subgraph Clients
-        C["Citizen App (Expo Android / Web)"]
-        A["Officer / Admin Web (React + Leaflet)"]
+flowchart TB
+    subgraph Surfaces["Client Surfaces (Unified Blue & White Command System)"]
+        Mob["Citizen Android App (.apk / Expo SDK 58)\nMarathi · Hindi · English · Voice · GPS · Live Sync"]
+        Web["Officer Command Centre (React 19 + Vite + Lenis)\nSVG Analytics · AI Assistant · Calling Agent · 16-Taluka GIS"]
     end
 
-    subgraph Backend["FastAPI Backend (Python)"]
-        API["REST API + Auth/RBAC + PII Scrubber + EXIF Stripper"]
-        subgraph LG["LangGraph 5-Node Agent Pipeline"]
-            N1["1. Intake & Vision (Gemini 2.5 Flash)"]
-            N2["2. Cross-Modal RAG & Dedup (Gemini Embedding 2 + pgvector)"]
-            N3["3. Deterministic Policy Gate (Category Master SQL)"]
-            N4["4. Proactive SLA Watchdog (Due Date + Breach Risk)"]
-            N5["5. Action, Work-Order & Admin Explanation"]
-            N1 --> N2 --> N3 --> N4 --> N5
-        end
-        TTS["ElevenLabs TTS Service"]
-        WH["Mock Webhook Dispatcher (MOCK-WEBHOOK-D001..D020)"]
+    subgraph Edge["Production Edge & Gateway"]
+        Caddy["Caddy HTTPS Reverse Proxy (sslip.io TLS)"]
+        Nginx["Admin Web Nginx Container (:5173)"]
     end
 
-    subgraph Data["Supabase Platform"]
-        PG[("PostgreSQL + pgvector (768d HNSW)")]
-        V[("RLS-Locked PII Vault (citizen_vault)")]
-        ST["Supabase Storage (Sanitized Photos)"]
+    subgraph API["FastAPI Orchestration Layer (:8000)"]
+        Routers["REST Routers\n/api/grievances · /api/admin · /api/media · /api/categories"]
+        Auth["RBAC JWT Auth & PII Scrubber\n(citizen / officer / admin)"]
+        Analytics["Command Analytics Engine & Assistant\n(Grounded in Live + 800-Row CSV Baseline)"]
     end
 
-    LF["Langfuse Public Trace Observability"]
+    subgraph Agents["5-Node LangGraph Grievance Pipeline"]
+        N1["1. intake_and_vision_node\nGemini 2.5 Flash (Audio · Vision · mr/hi/en -> en)"]
+        N2["2. rag_and_duplicate_node\ngemini-embedding-2 (768d) + HNSW Similarity"]
+        N3["3. policy_gate_node\n100% Deterministic Statutory Rules"]
+        N4["4. sla_watchdog_node\nHistorical Delay & Breach Risk Scoring"]
+        N5["5. action_and_explain_node\nWork Orders · Safe Outreach · Hash Audit · Plain-English Brief"]
+        N1 --> N2 --> N3 --> N4 --> N5
+    end
 
-    C <-->|HTTPS + JWT| API
-    A <-->|HTTPS + JWT| API
-    API --> LG
-    API --> TTS
-    N5 --> WH
-    LG <--> PG
-    API <--> V
-    API <--> ST
-    LG -->|PII-Free Traces| LF
+    subgraph Data["Persistence & External Services"]
+        PG["Supabase PostgreSQL + pgvector\ncitizen_vault (RLS) · grievances · historical_grievances\nduplicate_groups · work_orders · audit_logs · notifications_outbox"]
+        TTS["ElevenLabs TTS\nMultilingual Audio"]
+        Outreach["Twilio Calling / SMS\n& WhatsApp Cloud API"]
+        LF["Langfuse Observability\nAsync Non-Blocking Trace Flush"]
+    end
+
+    Mob -->|HTTPS REST| Caddy
+    Web -->|HTTPS REST| Caddy
+    Caddy -->|/api/*, /uploads/*| Routers
+    Caddy -->|/*| Nginx
+    Routers --> Auth --> Agents
+    Routers --> Analytics
+    Agents <--> PG
+    Analytics <--> PG
+    Routers --> TTS
+    N5 --> Outreach
+    Agents -.->|Async Daemon Thread| LF
 ```
-
----
-
-## Safety, Privacy & Policy Guardrails
-
-Every rule from `data/dataset_Guide.pdf` is enforced deterministically in backend code and PostgreSQL — **never** left to LLM prompt compliance alone:
-
-1. **Dynamic Category Master Source of Truth:** Policy flags (`sensitive`, `identity_hiding`, `auto_resolution_allowed`, `sla_days`, `default_priority`) are read at runtime from the seeded `categories` table (`grievance_category_master.csv`). No category IDs are hard-coded.
-2. **Hard Human-Review Lock for Sensitive Cases:** Any grievance matched to a category with `sensitive = true`, `identity_hiding = true`, or `auto_resolution_allowed = false` (such as `C010`, `C017`, `C018`, `C026`, `C030`), or below the confidence threshold (`0.85`), is **hard-blocked from auto-closure** and routed to `HUMAN_OFFICER`.
-3. **Zero Silent Rejections or Merges:** AI never rejects a complaint or determines legal liability. Duplicate detection groups related tickets into `duplicate_groups` for officer review while **preserving every individual `grievance_id` and status timeline**.
-4. **PII Isolation (`citizen_vault`) & EXIF Stripping:** Complainant identifiers (`full_name`, `phone`, `email`, `precise_address`) live exclusively in an RLS-protected `citizen_vault` table. RAG vectors contain anonymized text only. When `identity_hiding = true` or anonymous mode is selected, image EXIF GPS metadata is stripped via Pillow, coordinates are coarsened to `TALUKA_CENTROID`, and PII is scrubbed before Gemini or Langfuse calls.
-5. **Advisory AI Disclaimers:** AI summaries, retrieved RAG precedents, SLA risk scores, and uploaded photo assessments are explicitly surfaced in the UI as **recommendations, not verified facts**.
-
----
-
-## Dataset Schema & Relational Model
-
-The database (`database/schema.sql`) preserves all official synthetic dataset IDs and join keys across the 3 supplied CSVs in `data/`:
-
-| Table / Source CSV | Rows | Role in System | Join Keys |
-| :--- | :---: | :--- | :--- |
-| `categories` (`grievance_category_master.csv`) | `30` | Policy source of truth (`sla_days`, `sensitive`, `identity_hiding`, `auto_resolution_allowed`) | `responsible_department_id` → `departments.department_id` |
-| `departments` (`department_directory.csv`) | `20` | Nanded 16-taluka jurisdiction routing & `MOCK-WEBHOOK-D001..D020` | PK `department_id` |
-| `historical_grievances` (`mock_grievance_history.csv`) | `800` | `VECTOR(768)` `pgvector` RAG case memory & historical SLA delay baselines | `category_id` → `categories`, `department_id` → `departments` |
-| `citizen_vault` | Dynamic | RLS-locked complainant PII & `ANON-xxxx` aliases | Referenced by `grievances.vault_id` |
-| `grievances` | Dynamic | Live tickets with AI explanation, confidence, SLA risk, Langfuse trace URL, & vector | `category_id`, `department_id`, `duplicate_group_id` |
-| `duplicate_groups` | Dynamic | Suggested/confirmed incident clusters linking multiple `grievance_id`s | `category_id` |
-| `work_orders` | Dynamic | Simulated department work-orders & `MOCK-WEBHOOK-Dxxx` payloads | `grievance_id`, `department_id` |
-| `audit_logs` | Dynamic | Hash-chained (`prev_hash` → `entry_hash`) `AI_SYSTEM`, `HUMAN_OFFICER`, & `CITIZEN` trail | `grievance_id` |
-| `notifications_outbox` | Dynamic | Simulated Email / WhatsApp / Push dispatches | `grievance_id` |
-
----
-
-## Mock Backend REST API Reference
-
-No external CMS is provided by HackFusion; `backend/` implements the full custom REST API & database layer:
-
-| Method & Endpoint | Role / Access | Description |
-| :--- | :--- | :--- |
-| `GET /api/health` | Public | Health check for backend, Postgres, and vector index |
-| `GET /api/categories` | Citizen / Officer | List all 30 policy categories and SLA/safety flags |
-| `GET /api/departments` | Citizen / Officer | List all 20 departments and mock webhook mappings |
-| `GET /api/grievances/history` | Officer | Search/filter the 800 seeded historical grievances |
-| `POST /api/grievances/intake-draft` | Citizen | Multimodal intake (text + optional voice audio + optional photo/GPS); returns structured draft for confirmation |
-| `POST /api/grievances` | Citizen | Confirms draft, runs full LangGraph pipeline, persists ticket + work-order + `AI_SYSTEM` audit log |
-| `GET /api/grievances/my` | Citizen | Retrieve the authenticated citizen's own tickets & statuses |
-| `GET /api/grievances/{id}` | Citizen (owner) / Officer | Ticket details, status timeline, AI advisory card, and public trace link |
-| `PATCH /api/grievances/{id}/assign` | Officer | Reassign department or duty officer with audit record |
-| `PATCH /api/grievances/{id}/status` | Officer | Update ticket status/resolution with mandatory audit record |
-| `POST /api/grievances/{id}/dispute` | Citizen | Confirm or dispute a resolution; disputes auto-reopen the ticket (`Disputed` → human review) |
-| `POST /api/work-orders` | Officer / `AI_SYSTEM` | Create a mock department work-order and log simulated webhook dispatch |
-| `GET /api/admin/queue` | Officer | Prioritized officer queue with AI summary, sentiment, confidence, policy-gate reason & SLA alerts |
-| `GET /api/admin/duplicates` | Officer | View & confirm/dismiss duplicate incident clusters |
-| `PATCH /api/admin/duplicates/{group_id}` | Officer | Confirm or dismiss a suggested duplicate group |
-| `GET /api/admin/hotspots` | Officer | 16-taluka Nanded GIS aggregation (privacy-masked for sensitive cases) |
-| `GET /api/audit-logs` | Officer | Inspect hash-chained `AI_SYSTEM` and human action logs |
-| `POST /api/tts` | Citizen | On-demand ElevenLabs TTS MP3 generation for accessibility playback |
 
 ---
 
@@ -147,117 +73,122 @@ No external CMS is provided by HackFusion; `backend/` implements the full custom
 
 ```text
 Hackfusion/
-├── data/                         # Official synthetic CSV datasets & dataset_Guide.pdf
-├── database/
-│   └── schema.sql                # Supabase PostgreSQL + pgvector schema & RPCs
-├── backend/                      # Python FastAPI + LangGraph + Langfuse + ElevenLabs
-│   ├── app/                      # API routers, LangGraph 5-node pipeline, security & services
-│   ├── scripts/                  # Live seeding & end-to-end verification scripts
-│   ├── tests/                    # Automated policy-gate, privacy, dedup & lifecycle pytest suite
-│   └── Dockerfile                # Production uv + FastAPI container
-├── admin-web/                    # React + Vite + TypeScript + Tailwind + React-Leaflet
-│   └── Dockerfile                # Multi-stage Vite + Nginx container
-├── citizen-app/                  # React Native (Expo) Android APK & Web fallback
-├── docker-compose.yml            # Reproducible local / AWS EC2 container orchestration
-├── .env.example                  # Required environment configuration template
-├── engineering.md                # Architecture & engineering decision record
-├── IMPLEMENTATION_PLAN.md        # Step-by-step build roadmap & submission checklist
-├── datasets.md                   # Plain-language dataset analysis & schema guide
-└── harness.md                    # Autonomous 60-commit execution harness
+├── admin-web/                     # Officer & Collector Command Centre (React 19, Vite, Tailwind v4, Lenis, Leaflet)
+│   ├── src/components/
+│   │   ├── AnalyticsInfographics.tsx  # Interactive SVG dept bars, 16-taluka concentration bars & resolution donut
+│   │   └── Layout.tsx                 # Dual-Lenis smooth-scroll workspace, custom sky-blue scrollbars & nav hierarchy
+│   ├── src/pages/                     # Overview, Active Cases, Duplicate Clusters, SLA Watchdog, Command Assistant,
+│   │                                  # WhatsApp & Calling Agent, Teams, 16-Taluka GIS Map, History, Audit, Guide, Case Detail
+│   ├── src/lib/                       # Typed API client, auth context, plain-English translators & CSV exporter
+│   └── Dockerfile                     # Multi-stage Node 22 build + Nginx static container
+│
+├── citizen-app/                   # Citizen Mobile App (Expo SDK 58 / React Native Android APK & Web)
+│   ├── src/screens/                   # Multilingual Intake (Chat + Voice + Photo/GPS), Live-Synced Tickets, Case Detail & Dispute
+│   ├── src/components/                # LanguageSelector, VoiceRecorder (expo-audio), EvidencePicker, TtsPlayButton
+│   ├── src/api/client.ts              # Production-linked API client defaulting to Live Command Centre HTTPS endpoint
+│   ├── src/theme.ts                   # Shared Blue & White Command Centre design tokens (#f2f6fc / #2563eb / #ffffff)
+│   └── eas.json                       # Expo Application Services internal Android APK build config
+│
+├── backend/                       # FastAPI + LangGraph AI Orchestration Service (Python 3.12 + uv)
+│   ├── app/agents/                    # LangGraph StateGraph & 5 modular nodes (intake, rag_duplicate, policy_gate, sla_watchdog, action_explain)
+│   ├── app/routers/                   # Modular REST endpoints (admin, grievances, media, reference)
+│   ├── app/services/                  # DB repository (PG + CSV fallback), Gemini, Embeddings, ElevenLabs TTS,
+│   │                                  # WhatsApp/Twilio Outreach & Voice Gather, Command Assistant, Audit Hasher, Langfuse
+│   ├── scripts/                       # seed_supabase.py, verify_demo_scenarios.py, verify_live_stack.py
+│   ├── tests/                         # 19 pytest verification tests (policy gate, privacy/EXIF, duplicates, lifecycle/outreach)
+│   └── Dockerfile                     # Python 3.12 + uv frozen production container
+│
+├── database/schema.sql            # PostgreSQL 16 + pgvector schema, HNSW vector indexes, RLS & RPC similarity functions
+├── data/                          # Official Nanded civic datasets (30 categories, 20 depts, 800 historical records)
+├── docker-compose.yml             # Orchestrated local/EC2 stack (backend :8000 + admin-web :5173)
+├── architecture.md                # Deep-dive system, vector, security & UI engineering specification
+├── engineering.md                 # Developer workflows, testing, seed scripts & EC2/EAS deployment runbooks
+└── datasets.md                    # Exploratory audit of official CSV baselines & auto-close governance findings
 ```
 
 ---
 
-## Quickstart & Local Development
+## Key Platform Capabilities
 
-### Prerequisites
-- **Python 3.11+** (with `uv` or `pip`)
-- **Node.js 20+** and `npm`
-- **Supabase** project (with `pgvector` enabled and private `grievance-attachments` Storage bucket)
-- API Keys: **Google Gemini**, **ElevenLabs**, and **Langfuse**
+### 1. Citizen Mobile App (Android `.apk` & Web)
+- **Multilingual AI Intake:** Natural-language input in **English, मराठी, or हिन्दी**, paired with on-device voice note recording (`expo-audio` → Gemini 2.5 Flash transcription/translation).
+- **Mandatory Draft Confirmation Gate:** Citizens inspect AI-extracted category, normalized English text, location (`taluka` + `locality`), urgency, image advisory, and missing details before clicking **Confirm & Submit**.
+- **Privacy & Anonymous Reporting:** Toggling *Hide my identity* strips image EXIF GPS tags and coarsens spatial coordinates to the taluka centroid.
+- **Live Command Centre Sync & Dispute Loop:** Polls live status every `15s`, plays **ElevenLabs TTS** audio summaries of ticket status/resolution, displays public Langfuse trace proofs, and allows citizens to **Confirm Resolved** or **Dispute & Reopen** (`auto_resolution_allowed = False` after dispute).
 
-### 1. Environment & Database Setup
+### 2. Officer Command Centre (`admin-web`)
+- **Visual Executive Overview:** Plain-English backlog metrics, interactive **SVG Infographics** (Department Workload & High-Focus bars, 16-Taluka concentration hover bars with jitter-free fixed legend, Outcome Donut splitting AI Auto-Closed vs. Officer Settled vs. Open), and transparent **Auto-Closed by Agent Brief**.
+- **Command Assistant:** ChatGPT-style grounded assistant (`POST /api/admin/assistant`) answering natural-language operational questions across live queue, historical trends, SLA risks, and clickable ticket IDs (`GRV-xxxx`).
+- **WhatsApp, Twilio SMS & Autonomous Calling Agent Hub:** Multi-channel citizen outreach simulator/live dispatcher, live **ElevenLabs Voice Call Preview**, interactive Twilio `<Gather>` DTMF response webhook (`POST /api/grievances/{id}/voice-gather`), and mandatory **`WITHHELD_SAFETY_LOCK`** enforcement on sensitive categories.
+- **Full Case Dossier (`GRV-xxxx`):** Complete inspection of AI plain-English rationale, sentiment/confidence meter, retrieved top-5 `pgvector` precedents, policy gate block/allow explanation, before/after verification photos, team reassignment, work-order dispatch, and hash-chained audit timeline.
+- **Smooth Ergonomics:** Dual independent **Lenis** smooth-scroll instances for navigation sidebar and workspace canvas with custom translucent sky-blue scrollbars.
+
+---
+
+## REST API Surface
+
+| Domain | Method & Endpoint | Auth | Purpose |
+| :--- | :--- | :--- | :--- |
+| **System & Auth** | `GET /api/health` | Public | Health check, DB mode & active integration flags |
+| | `POST /api/auth/demo-token` | Public | Issue role-scoped JWT (`citizen`, `officer`, `admin`) |
+| **Reference** | `GET /api/categories` | Public | All 30 statutory categories & policy flags |
+| | `GET /api/departments` | Officer | All 20 Nanded departments & mock webhooks |
+| | `GET /api/grievances/history` | Officer | Query 800 baseline historical grievances |
+| **Media & Speech** | `POST /api/media/upload` | Authenticated | Upload photo, extract/strip EXIF GPS if private |
+| | `POST /api/tts` | Authenticated | Generate ElevenLabs multilingual MP3 audio |
+| **Citizen Intake & Loop** | `POST /api/grievances/intake-draft` | Authenticated | Multimodal Gemini intake draft (text + voice + image) |
+| | `POST /api/grievances` | Authenticated | Execute 5-node LangGraph pipeline & persist ticket |
+| | `GET /api/grievances/my` | Authenticated | Fetch citizen's own tickets |
+| | `GET /api/grievances/{id}` | Authenticated | Fetch single ticket respecting PII access control |
+| | `POST /api/grievances/{id}/dispute` | Authenticated | Citizen confirms resolution or disputes & reopens |
+| **Officer Triage & Outreach** | `PATCH /api/grievances/{id}/assign` | Officer | Reassign officer/department + append hash audit |
+| | `PATCH /api/grievances/{id}/status` | Officer | Update ticket status, resolution text & after-photo |
+| | `POST /api/grievances/{id}/notify` | Officer | Dispatch WhatsApp / SMS / Voice / Email outreach |
+| | `POST /api/grievances/{id}/voice-gather` | Webhook | Twilio DTMF callback (`1` Confirm / `2` Reopen) |
+| **Command Analytics** | `GET /api/admin/queue` | Officer | Filterable active ticket queue |
+| | `GET /api/admin/analytics` | Officer | Aggregated dept, 16-taluka, category & auto-closed analytics |
+| | `GET /api/admin/grievances/{id}/full` | Officer | Full case dossier (vault, RAG, work orders, notifications, logs) |
+| | `POST /api/admin/assistant` | Officer | Grounded AI operational Q&A across live + CSV baseline |
+| | `GET /api/admin/outreach-status` | Officer | Channel configuration state & recent outreach outbox |
+| | `GET /api/admin/grievances/{id}/voice-preview` | Officer | Generate safe autonomous voice script & privacy lock status |
+| | `GET /api/admin/duplicates` / `PATCH .../duplicates/{group_id}` | Officer | Review & confirm/dismiss non-destructive incident clusters |
+| | `GET /api/admin/sla-alerts` | Officer | Active SLA risks + historical department/category breach benchmarks |
+| | `GET /api/admin/hotspots` | Officer | 16-taluka GIS coordinates (sensitive masked to centroids) |
+| | `POST /api/work-orders` / `GET /api/admin/work-orders` | Officer | Dispatch & inspect simulated webhooks (`MOCK-WEBHOOK-Dxxx`) |
+| | `GET /api/audit-logs` | Officer | Hash-chained immutable ledger with chain validity check |
+| | `POST /api/admin/demo-scenarios` | Officer | Concurrent `3+1` runner creating Routine, Sensitive & Duplicate cases |
+
+---
+
+## Quick Start & Verification
+
+### 1. Local Docker Compose
 ```bash
 cp .env.example .env
-# Fill in DATABASE_URL, SUPABASE_*, GEMINI_API_KEY, ELEVENLABS_API_KEY, LANGFUSE_*
-```
-Run [`database/schema.sql`](database/schema.sql) inside the **Supabase SQL Editor**.
-
-### 2. Seed Official CSVs & 800 `pgvector` Embeddings
-```bash
-cd backend
-uv sync
-uv run python scripts/seed_supabase.py
-```
-
-### 3. Run the FastAPI Backend
-```bash
-cd backend
-uv run uvicorn app.main:app --reload --port 8000
-# Swagger API docs available at http://localhost:8000/docs
-```
-
-### 4. Run the Officer / Admin Web Dashboard
-```bash
-cd admin-web
-npm install
-npm run dev
-```
-
-### 5. Run the Citizen Mobile App (Expo Android / Web)
-```bash
-cd citizen-app
-npm install
-npx expo start
-# Web export check: npx expo export --platform web
-```
-
-### 6. Container / AWS EC2 Deployment & Android `.apk` Build
-```bash
-# Run FastAPI backend (:8000) + Officer Command Centre (:5173) via Docker
+# Populate GEMINI_API_KEY, JWT_SECRET, and optional Supabase/ElevenLabs/Langfuse keys
 docker compose up -d --build
 ```
-- **AWS EC2 Deployment:** Configure a reverse proxy with HTTPS (Caddy or Nginx + Let's Encrypt) in front of ports `8000` / `5173`, rebuild `admin-web` with `VITE_API_BASE_URL=https://<your-domain>`, and include your frontend origin(s) in `ALLOWED_ORIGINS` inside `.env`.
-- **Android `.apk` Build:** With `EXPO_PUBLIC_API_URL=https://<your-domain>` configured, run `npx eas build -p android --profile preview` inside `citizen-app/` to produce a standalone installable Android `.apk` (HTTPS is required on modern Android unless cleartext traffic is explicitly enabled).
+- **Officer Command Centre:** `http://localhost:5173`
+- **Backend FastAPI Docs:** `http://localhost:8000/docs`
 
-### 7. Live Verification & Automated Tests
+### 2. Local Development (Backend + Web + Mobile)
 ```bash
-# Unit test suite (policy gates, privacy scrubbing, EXIF removal, duplicate clustering, dispute reopening)
-cd backend && uv run pytest -v
+# Backend + Unit Suite (19/19 deterministic offline-capable tests)
+cd backend
+uv sync
+uv run pytest -v
+uv run uvicorn app.main:app --reload --port 8000
 
-# Live Supabase + pgvector + Storage + Gemini + ElevenLabs + Langfuse connectivity check
-cd backend && uv run python scripts/verify_live_stack.py
+# Officer Web Command Centre
+cd ../admin-web
+npm install
+npm run build   # or npm run dev
 
-# Live end-to-end verification of all 3 mandatory demo scenarios
-cd backend && uv run python scripts/verify_demo_scenarios.py
-
-# Frontend build & Citizen App TypeScript verification
-cd admin-web && npm run build
-cd citizen-app && npx tsc --noEmit
+# Citizen Android / Expo App
+cd ../citizen-app
+npm install
+npx tsc --noEmit
+npx expo start
 ```
 
-**Verified Live Stack Status:**
-- **Supabase Database & Vector Index:** Seeded all `20` departments, `30` categories, and `800` historical grievances with 768-dim `gemini-embedding-2` vectors (`pgvector` HNSW), plus private Storage bucket `grievance-attachments`.
-- **Live Scenario Smoke Results:**
-  - *Scenario 1 (Marathi Routine `C001`):* Gemini Marathi intake, citizen confirmation gate, top-5 historical RAG retrieval, automated resolution (`Auto-Resolved`), live ElevenLabs MP3 playback, and `Disputed` reopening verified.
-  - *Scenario 2 (Sensitive `C017`):* JPEG EXIF GPS stripped prior to private Supabase Storage upload, coordinates snapped to `TALUKA_CENTROID`, auto-close hard-blocked (`In Review`), and citizen PII redacted from AI/trace payloads.
-  - *Scenario 3 (Duplicate Cluster + SLA):* Two `C003` reports linked in `duplicate_groups` with both `grievance_id`s preserved (`no silent drops`), `AT_RISK` SLA alert surfaced, and SHA-256 `audit_logs` chain verified.
-
----
-
-## The 3 Mandatory Demo Scenarios
-
-1. **Routine Civic Case (`auto_resolution_allowed = true`):**
-   - Submit a pothole / street light / waste complaint via Marathi/Hindi/English voice or text + photo → confirm structured draft → system classifies via Category Master, attaches RAG precedents, creates mock work-order (`MOCK-WEBHOOK-Dxxx`), logs `AI_SYSTEM`, and demonstrates **Citizen Dispute** automatically reopening the ticket.
-2. **Sensitive / Identity-Hiding Case (`sensitive = true`, `identity_hiding = true`):**
-   - Submit a `C017` (women's safety), `C018` (child safety), `C010` (live wire hazard), `C026` (threat), or `C030` (confidential medical) grievance → system strips photo EXIF GPS, snaps location to taluka centroid, masks identity (`ANON-xxxx`), **hard-blocks auto-closure**, routes to `HUMAN_OFFICER`, and verifies zero PII in the Langfuse trace.
-3. **Duplicate Cluster & Proactive SLA Breach Alert:**
-   - Submit repeated similar complaints in the same taluka/time window (and inspect a high-breach-risk category) → system suggests a reviewable duplicate group **without deleting individual `grievance_id`s** and triggers a pre-breach `AT_RISK` / `ESCALATED` alert on the Officer Dashboard.
-
----
-
-## Observability & Auditability
-
-- **Langfuse Traces:** Every submission records `langfuse_trace_id` and a public `langfuse_trace_url` showing exact LangGraph node hand-offs (`node_1_intake_and_normalization` → `node_2_rag_and_duplicate_clustering` → `node_3_deterministic_policy_gate` → `node_4_proactive_sla_watchdog` → `node_5_action_and_admin_explanation`), top-$k$ `GRV-xxxxx` case IDs retrieved, confidence scores, policy-gate outcomes, and mock webhook results — with all personal data redacted prior to logging.
-- **How to Inspect Traces Live:** Open the **Ticket Drawer** in `admin-web` (or **Ticket Detail** in `citizen-app`) and click **Open Public Langfuse Trace**, or inspect traces generated by `verify_demo_scenarios.py` directly on Langfuse Cloud without requiring login (`set_current_trace_as_public()`).
-- **Hash-Chained Audit Log:** Every state transition in PostgreSQL verifies `prev_hash` → `entry_hash` (`GET /api/audit-logs`) across `AI_SYSTEM`, `HUMAN_OFFICER`, and `CITIZEN` actors.
+See [`architecture.md`](architecture.md) for deep technical internals and [`engineering.md`](engineering.md) for EC2, Supabase seeding, and Expo EAS `.apk` build pipelines.

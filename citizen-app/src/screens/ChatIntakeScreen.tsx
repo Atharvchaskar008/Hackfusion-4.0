@@ -136,6 +136,12 @@ export function ChatIntakeScreen({
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <View style={styles.heroBanner}>
+        <Text style={styles.heroTitle}>Direct Link · District Command Centre</Text>
+        <Text style={styles.heroSub}>
+          Multilingual AI intake · Protected PII vault · Real-time ticket sync
+        </Text>
+      </View>
       <LanguageSelector value={language} onChange={onChangeLanguage} />
 
       {lastCreated ? (
@@ -206,7 +212,12 @@ export function ChatIntakeScreen({
 
           <View style={styles.switchRow}>
             <Text style={styles.switchLabel}>{t.anonymousToggle}</Text>
-            <Switch value={anonymous} onValueChange={setAnonymous} />
+            <Switch
+              value={anonymous}
+              onValueChange={setAnonymous}
+              trackColor={{ false: "#cbd5e1", true: "#93c5fd" }}
+              thumbColor={anonymous ? "#2563eb" : "#f8fafc"}
+            />
           </View>
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -302,81 +313,99 @@ export function ChatIntakeScreen({
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { padding: 14, paddingBottom: 32 },
+  content: { padding: 8, paddingBottom: 32 },
+  heroBanner: {
+    backgroundColor: "#eff6ff",
+    borderColor: "#bfdbfe",
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 10,
+  },
+  heroTitle: { fontSize: 12, fontWeight: "700", color: "#1e40af" },
+  heroSub: { fontSize: 11, color: "#3b82f6", marginTop: 2 },
   card: {
     backgroundColor: "#ffffff",
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#dbeafe",
     padding: 14,
   },
-  title: { fontSize: 15, fontWeight: "700", color: "#0f172a", marginBottom: 8 },
+  title: { fontSize: 15, fontWeight: "800", color: "#0f172a", marginBottom: 8 },
   textarea: {
     borderWidth: 1,
     borderColor: "#cbd5e1",
-    borderRadius: 6,
+    borderRadius: 10,
     padding: 10,
     fontSize: 14,
-    minHeight: 90,
+    minHeight: 92,
     textAlignVertical: "top",
-    backgroundColor: "#ffffff",
+    color: "#0f172a",
+    backgroundColor: "#f8fafc",
   },
   switchRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: 12,
-    paddingVertical: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: "#eff6ff",
+    borderWidth: 1,
+    borderColor: "#dbeafe",
   },
-  switchLabel: { fontSize: 13, fontWeight: "600", color: "#334155" },
+  switchLabel: { fontSize: 13, fontWeight: "600", color: "#1e3a8a" },
   primaryBtn: {
     marginTop: 14,
-    backgroundColor: "#0f172a",
-    paddingVertical: 12,
-    borderRadius: 6,
+    backgroundColor: "#2563eb",
+    paddingVertical: 13,
+    borderRadius: 10,
     alignItems: "center",
   },
   confirmBtn: {
     flex: 1,
-    backgroundColor: "#059669",
-    paddingVertical: 12,
-    borderRadius: 6,
+    backgroundColor: "#2563eb",
+    paddingVertical: 13,
+    borderRadius: 10,
     alignItems: "center",
   },
   secondaryBtn: {
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 6,
+    paddingVertical: 13,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: "#bfdbfe",
+    backgroundColor: "#eff6ff",
     alignItems: "center",
   },
-  secondaryBtnText: { color: "#334155", fontWeight: "600", fontSize: 13 },
-  primaryBtnText: { color: "#ffffff", fontWeight: "600", fontSize: 13 },
+  secondaryBtnText: { color: "#1d4ed8", fontWeight: "700", fontSize: 13 },
+  primaryBtnText: { color: "#ffffff", fontWeight: "700", fontSize: 13 },
   disabledBtn: { opacity: 0.6 },
   error: { color: "#be123c", fontSize: 12, marginTop: 8 },
   draftBox: {
-    backgroundColor: "#f8fafc",
-    borderRadius: 8,
+    backgroundColor: "#eff6ff",
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: "#bfdbfe",
     padding: 12,
     gap: 6,
   },
-  draftRow: { fontSize: 13, color: "#1e293b", lineHeight: 18 },
-  bold: { fontWeight: "700" },
+  draftRow: { fontSize: 13, color: "#0f172a", lineHeight: 19 },
+  bold: { fontWeight: "700", color: "#1e3a8a" },
   missingText: { fontSize: 12, color: "#b45309", marginTop: 4 },
   privacyTag: { fontSize: 12, fontWeight: "700", color: "#be123c", marginTop: 4 },
-  disclaimer: { fontSize: 11, color: "#64748b", fontStyle: "italic", marginTop: 4 },
+  disclaimer: { fontSize: 11, color: "#475569", fontStyle: "italic", marginTop: 4 },
   actions: { flexDirection: "row", gap: 10, marginTop: 14 },
   successCard: {
     backgroundColor: "#ecfdf5",
-    borderColor: "#6ee7b7",
+    borderColor: "#a7f3d0",
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 12,
     padding: 12,
     marginBottom: 12,
   },
-  successTitle: { fontSize: 14, fontWeight: "700", color: "#065f46" },
+  successTitle: { fontSize: 14, fontWeight: "800", color: "#065f46" },
   successText: { fontSize: 12, color: "#047857", marginTop: 4 },
 });

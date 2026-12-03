@@ -165,12 +165,10 @@ Build `citizen-app/` in **React Native (Expo)** (runs on Android via Expo Go / E
 
 ---
 
-## Part 4: Build Progress Tracker
-- [x] Official datasets & `dataset_Guide.pdf` added to `data/`
-- [x] `.gitignore`, `.env.example`, and initial `database/schema.sql` created
-- [x] GitHub repo initialized (`https://github.com/Atharvchaskar008/Hackfusion.git`)
-- [ ] Add GPS privacy columns to `database/schema.sql` & run in Supabase
-- [ ] Scaffold `backend/` (FastAPI + LangGraph + seed script)
-- [ ] Scaffold `admin-web/` (React + Vite + Tailwind + React-Leaflet)
-- [ ] Scaffold `citizen-app/` (React Native Expo)
-- [ ] Verify 3 mandatory scenarios + Langfuse public traces + Demo video
+## Part 4: Build Progress Tracker & Delivered Capabilities
+- [x] Official datasets & `dataset_Guide.pdf` integrated (`data/` — 30 categories, 20 depts, 800 historical rows)
+- [x] `.gitignore`, `.env.example`, and `database/schema.sql` deployed with `pgvector` HNSW indexes, RLS `citizen_vault`, and SQL similarity RPCs
+- [x] `backend/` complete: FastAPI, 5-node LangGraph StateGraph, Gemini 2.5 Flash intake + `gemini-embedding-2` (768d) RAG, deterministic Policy Gate, SLA Watchdog, SHA-256 Audit Ledger, async non-blocking Langfuse tracing, ElevenLabs TTS, Twilio/WhatsApp Outreach & Voice Calling DTMF webhook, Analytics Engine & grounded Command Assistant (`19/19 pytest` passing)
+- [x] `admin-web/` complete: Blue & White (`#f2f6fc` / `#2563eb`) Officer Command Centre with dual-Lenis smooth scrolling, custom sky-blue scrollbars, hover-stable SVG Analytics Infographics, ChatGPT-style Command Assistant, WhatsApp & Autonomous Calling Hub, Full Ticket Dossiers, Duplicate Cluster review, 16-Taluka GIS Map, Teams/Officers & Plain-English Guide (`tsc -b && vite build` passing)
+- [x] `citizen-app/` complete: Matching Blue & White Expo SDK 58 Android & Web app (`expo-audio`, `expo-location`, `expo-image-picker`, Marathi/Hindi/English UI, ElevenLabs TTS playback, 15s live Command Centre sync, EAS Android `.apk` pipeline passing)
+- [x] Live production deployment active at `https://nivaran.3.27.224.177.sslip.io` via Docker Compose + Caddy HTTPS (`README.md`, `architecture.md`, `engineering.md`, `datasets.md` finalized)

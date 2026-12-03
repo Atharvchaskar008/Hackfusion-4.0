@@ -384,24 +384,23 @@ export function AnalyticsInfographics({
       {/* Row 2: 16-Taluka Geographic Lollipop Infographic + Issue Driver Pills */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 rounded-2xl border border-blue-200 bg-white p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                Geographic Distribution Chart
-              </div>
-              <h3 className="text-base font-bold text-slate-950 mt-0.5">
-                Complaint Concentration by Taluka (Click any region to open queue)
-              </h3>
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wide text-blue-700">
+              Geographic Distribution Chart
             </div>
-            {hoveredTaluka && (
-              <span className="text-xs font-semibold text-blue-900 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg">
-                {hoveredTaluka.taluka}: {hoveredTaluka.top_issue}
-              </span>
-            )}
+            <h3 className="text-base font-bold text-slate-950 mt-0.5">
+              Complaint Concentration by Taluka (Click any region to open queue)
+            </h3>
           </div>
 
           <div className="w-full overflow-x-auto">
-            <svg viewBox="0 0 700 295" className="w-full min-w-[540px] h-72" role="img" aria-label="Taluka complaint lollipop chart">
+            <svg
+              viewBox="0 0 700 295"
+              className="w-full min-w-[540px] h-72"
+              role="img"
+              aria-label="Taluka complaint lollipop chart"
+              onMouseLeave={() => setHoveredTaluka(null)}
+            >
               {talukaRows.map((t, idx) => {
                 const y = 22 + idx * 27;
                 const val =
@@ -414,28 +413,28 @@ export function AnalyticsInfographics({
                 const xStart = 128;
                 const xEnd = xStart + barLen;
                 const isHigh = t.attention_level === "High Focus";
+                const isHovered = hoveredTaluka?.taluka === t.taluka;
 
                 return (
                   <g
                     key={t.taluka}
-                    className="cursor-pointer group"
+                    className="cursor-pointer"
                     onMouseEnter={() => setHoveredTaluka(t)}
-                    onMouseLeave={() => setHoveredTaluka(null)}
                     onClick={() => onOpenTaluka(t.taluka)}
                   >
                     <rect
                       x="0"
-                      y={y - 12}
+                      y={y - 13.5}
                       width="700"
-                      height="24"
+                      height="27"
                       rx="6"
-                      className="fill-transparent group-hover:fill-blue-50/70"
+                      className={isHovered ? "fill-blue-50" : "fill-transparent"}
                     />
                     <text
                       x="118"
                       y={y + 4}
                       textAnchor="end"
-                      className="fill-slate-900 font-semibold"
+                      className="fill-slate-900 font-semibold pointer-events-none"
                       style={{ fontSize: "12px" }}
                     >
                       {t.taluka}
@@ -449,6 +448,7 @@ export function AnalyticsInfographics({
                       stroke="#E2E8F0"
                       strokeWidth="6"
                       strokeLinecap="round"
+                      className="pointer-events-none"
                     />
                     {/* Active lollipop stem */}
                     <line
@@ -459,19 +459,22 @@ export function AnalyticsInfographics({
                       stroke={isHigh ? "#1D4ED8" : "#38BDF8"}
                       strokeWidth="6"
                       strokeLinecap="round"
+                      className="pointer-events-none"
                     />
                     {/* Lollipop head circle */}
                     <circle
                       cx={xEnd}
                       cy={y}
-                      r="7"
-                      className={isHigh ? "fill-blue-700 stroke-white" : "fill-sky-500 stroke-white"}
+                      r={isHovered ? "8" : "7"}
+                      className={`pointer-events-none ${
+                        isHigh ? "fill-blue-700 stroke-white" : "fill-sky-500 stroke-white"
+                      }`}
                       strokeWidth="2"
                     />
                     <text
                       x={xEnd + 14}
                       y={y + 4}
-                      className="fill-slate-900 font-bold"
+                      className="fill-slate-900 font-bold pointer-events-none"
                       style={{ fontSize: "11px" }}
                     >
                       {val} ({t.live_total} live)
@@ -480,6 +483,29 @@ export function AnalyticsInfographics({
                 );
               })}
             </svg>
+          </div>
+
+          <div className="min-h-[40px] p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-800 flex flex-wrap items-center justify-between gap-2">
+            {hoveredTaluka ? (
+              <>
+                <span className="font-bold text-blue-950">
+                  {hoveredTaluka.taluka} Taluka:{" "}
+                  <span className="font-normal">Top issue is {hoveredTaluka.top_issue}</span>
+                </span>
+                <span className="font-semibold text-blue-800">
+                  {hoveredTaluka.focus_reason} (Click row to filter cases)
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="font-medium text-slate-700">
+                  Hover or click any taluka row to view local issue drivers and filter Active Cases.
+                </span>
+                <span className="font-semibold text-blue-800">
+                  Highest Load: {analytics.focus_highlights.top_taluka_name} Taluka
+                </span>
+              </>
+            )}
           </div>
         </div>
 

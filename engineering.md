@@ -1,88 +1,125 @@
-# Engineering Decisions & Architecture Record (`engineering.md`)
+# Engineering, Operations & Deployment Runbook
 
-This document records all **major engineering decisions** made for the **HackFusion 4.0 — Agentic AI for Intelligent Grievance Redressal** build, the reasoning behind each choice, and the **remaining decisions required from you** before/during execution.
-
----
-
-## Part 1: Major Engineering Decisions Already Made
-
-### 1. Product & Frontend Stack
-- **Citizen Mobile App — React Native (Expo):**
-  - Chosen to stay within a unified **React / TypeScript** stack while producing a standalone **Android `.apk`** (for real-device citizen accessibility) and an **Expo Web fallback** (for guaranteed browser demo resilience).
-- **Officer / Admin Web Dashboard — React + Vite + TypeScript + Tailwind CSS + React-Leaflet:**
-  - Chosen for fast UI iteration, strict TypeScript API contracts, and a zero-API-key interactive **16-taluka Nanded GIS Hotspot Map** using OpenStreetMap + React-Leaflet.
-
-### 2. Backend & Agent Orchestration
-- **Backend Framework — Python FastAPI:**
-  - Chosen over Node.js because the AI/ML ecosystem (**Google GenAI SDK, LangGraph, Langfuse, Pillow, Pydantic, CSV/pandas**) is Python-first, and FastAPI generates OpenAPI/Swagger documentation automatically for the hackathon README and judging.
-- **Agent Architecture — LangGraph 5-Node State Machine (Not an Unbounded "Army of Agents"):**
-  - Explicitly rejected spawning 10+ autonomous chatting agents (which causes high latency, unpredictable demo behavior, and noisy traces).
-  - Adopted a crisp **5-node LangGraph pipeline**:
-    1. `intake_and_vision_node` (Multilingual + Audio + Image understanding)
-    2. `rag_and_duplicate_node` (Cross-modal `pgvector` retrieval & clustering)
-    3. `policy_gate_node` (100% deterministic SQL rulebook check)
-    4. `sla_predictor_node` (Historical breach risk & deadline computation)
-    5. `action_and_explain_node` (Admin explanation + work-order/webhook + `AI_SYSTEM` audit log)
-
-### 3. Database, Vector Search & Security Architecture
-- **Database Shift — Supabase (PostgreSQL + `pgvector` + Storage + Auth) Instead of Firebase Firestore or Blockchain:**
-  - **Rejected Firebase Firestore** because the dataset explicitly requires **relational SQL joins** across `mock_grievance_history`, `grievance_category_master`, and `department_directory`, plus ACID transactions and SLA analytics.
-  - **Rejected Blockchain** because public ledgers do not provide citizen identity privacy and add unnecessary operational complexity (hurting the *Feasibility* rubric).
-  - **Adopted Supabase PostgreSQL + `pgvector`:** Gives relational integrity, unified `VECTOR(768)` HNSW similarity search, JWT Auth, photo Storage, and Realtime updates in one cloud Postgres backend — with FastAPI sitting strictly in the middle so secrets and policy gates never run on client devices.
-- **Privacy & `identity_hiding` Vault:**
-  - Citizen PII (`full_name`, `phone`, `email`, `precise_address`) is isolated in a **Row-Level-Security-locked `citizen_vault` table** (`ANON-xxxx` alias exposed publicly).
-  - **RAG Privacy Rule:** Complainant PII is **never** stored inside vector embeddings or `historical_grievances` / RAG payloads, and PII is scrubbed in Python **before** any Gemini API or Langfuse call.
-- **Tamper-Evident Audit Trail Without Web3:**
-  - Implemented SHA-256 **hash-chained `audit_logs`** (`prev_hash` → `entry_hash`) recording `AI_SYSTEM`, `HUMAN_OFFICER`, and `CITIZEN` actions.
-
-### 4. GPS & Geo-Tagged Photo Handling (Privacy-Tiered)
-- **Decision:** Support **GPS coordinates and photo EXIF geo-tags** to improve routing accuracy, duplicate clustering, and the GIS hotspot map — **with strict privacy enforcement**:
-  - **Routine civic issues (`identity_hiding = False`):** Store `EXACT_CIVIC` coordinates for duplicate proximity clustering and internal Officer routing.
-  - **Sensitive / Anonymous cases (`identity_hiding = True`):** Strip EXIF GPS metadata from uploaded images on the backend (`Pillow`), snap public/grievance coordinates to the **`TALUKA_CENTROID`**, and keep precise coordinates (if ever provided) out of public dashboards and traces.
-  - Always provide a **manual Taluka/Locality selector** so all 16 Nanded talukas can be tested during live demos.
-
-### 5. AI, Speech & Multimodal Embeddings Decisions
-- **LLM, Vision & Native Speech-to-Text — `gemini-2.5-flash`:**
-  - Handles **Marathi, Hindi, and English** text/audio intake, speech-to-text transcription, English normalization (required because all 800 `mock_grievance_history.csv` rows are English-only), complaint image assessment (strictly tagged *"AI recommendation, not verified fact"*), and plain-English **Admin Panel explanations**.
-- **Multimodal Embeddings — `gemini-embedding-2` (`768` dimensions via MRL):**
-  - Maps **text, audio, and images** into a **single unified `VECTOR(768)` space** in `pgvector` for cross-modal RAG and duplicate matching.
-  - *Clarification locked in:* Embeddings compute vectors for search/clustering, while `gemini-2.5-flash` performs the generative Speech-to-Text conversion.
-- **Voice Output (TTS) — ElevenLabs (`eleven_multilingual_v2`):**
-  - Integrated on the FastAPI backend as an **on-demand audio endpoint** (`POST /api/tts`) so citizens can listen to confirmations and status updates without burning TTS quota unnecessarily.
-- **Deterministic Guardrails Over Prompt-Only Rules:**
-  - Category policy flags (`sensitive`, `identity_hiding`, `auto_resolution_allowed`), department routing (`MOCK-WEBHOOK-D001`–`D020`), SLA math, duplicate record preservation (no silent merges), and `AI_SYSTEM` logging are enforced in **Python + SQL**, never delegated solely to LLM prompts.
-
-### 6. Observability, Notifications & Mandatory Product Loops
-- **Observability — Langfuse:** Chosen for open-source flexibility and shareable **public trace links** (`langfuse_trace_url`) stored per grievance (showing agent hand-offs, retrieved `GRV-xxxxx` IDs, confidence scores, and policy-gate decisions without PII).
-- **Citizen Progress Notifications (WhatsApp Cloud API + Privacy-Safe Outbox):**
-  - Build a unified `NotificationProvider` that always logs to `notifications_outbox` (`NOTIFICATION_MODE=mock`) and optionally dispatches real **Meta WhatsApp Cloud API** status updates (`NOTIFICATION_MODE=live`) when `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` are present.
-  - **SMS Decision:** Keep SMS simulated in `notifications_outbox` by default (India DLT registration + Twilio trial limits make real carrier SMS fragile in a hackathon; optional Twilio env vars are included if needed later).
-  - **Privacy Rule for Lock-Screen Alerts:** When `identity_hiding = True`, WhatsApp/SMS payloads NEVER include complaint text or sensitive categories—only a generic ping (*"Update on Ticket GRV-xxxx. Open Nivaran safely to view."*)—and skip notifications completely when submitted anonymously without contact info.
-- **Minimal Functional UI First:** Build clean, fast, functional Tailwind/React Native screens first so end-to-end backend/agent/database flows work reliably; defer custom animations, theming, and visual polish until core verification passes.
-- **Mandatory Loops Included:** Citizen Confirmation Gate before submission, Citizen Dispute Mechanism (auto-reopening closed/resolved tickets), Proactive SLA Risk Watchdog (leveraging the ~65% historical breach signal in `mock_grievance_history.csv`), and mock webhook/work-order dispatch.
-
-### 7. Recommended Ideation Enhancements (High Rubric Impact, Low Risk)
-- **Before/After Repair Photo Verification (Bonus):** Allow officers to attach an "After Repair" photo when closing infrastructure tickets (`identity_hiding = False`); Gemini Vision produces an advisory comparison badge (*Recommendation Only — citizen dispute still overrides*).
-- **Grounded Officer AI Playbook:** Show 3 suggested action steps in the Admin Drawer synthesized directly from `Satisfied` cases in `mock_grievance_history.csv`.
-- **Demo Scenario Simulator Bar:** Include a clean dev/demo trigger panel to execute the 3 mandatory scenarios (Routine, Sensitive `identity_hiding`, Duplicate + SLA Risk) reliably in under 60 seconds during live judging.
-
-### 8. Repository & Delivery Process Decisions
-- **Git Commit Discipline:** Complete the entire project in **60 total commits** on `main` using concise **2-to-3 word natural-language commit messages** (starting from Commit `01`: `Initialize README`).
-- **Pre-Hackathon Build Authorization:** Confirmed via organizer DM that building a proper, usable prototype ahead of the Stage 2 campus finale (`29th–31st Dec`) is allowed, while Round 1 requires a clear, in-depth 6-slide PPT (deadline target: `9th Dec` / check `hackfusion.in` portal for `5th Dec`).
+This guide covers environment configuration, database seeding, automated verification, local workflows, AWS EC2 + Caddy TLS hosting, and Expo EAS Android `.apk` compilation for **Nivaran**.
 
 ---
 
-## Part 2: Engineering & Ideation Decisions Still Required From You
+## 1. Prerequisites
 
-Before or during execution of `harness.md`, please confirm or supply these items:
+| Tool | Minimum Version | Used For |
+| :--- | :--- | :--- |
+| **Python + `uv`** | Python `3.12+`, `uv` latest | FastAPI backend, LangGraph agents, pytest suite |
+| **Node.js & npm** | Node `20+` (`22` in Docker) | Officer Command Centre (`admin-web`) & Expo tooling (`citizen-app`) |
+| **Docker & Compose** | Docker `24+` | Production parity multi-container deployment |
+| **Expo EAS CLI** | `>= 12.0.0` (`eas-cli`) | Cloud Android `.apk` builds (`citizen-app/eas.json`) |
 
-| # | Decision / Input Needed | Options / Default Recommendation | Status |
-| :-: | :--- | :--- | :--- |
-| 1 | **Project Brand Name** | **Nivaran** (*Agentic AI Grievance Command Centre & Citizen App*). | **Decided (`Nivaran`)** |
-| 2 | **Live API Keys in `.env`** | Paste **Supabase**, **Gemini**, **ElevenLabs**, and **Langfuse** keys locally into `.env` (already created at repo root). | **Required before Phase 6** |
-| 3 | **WhatsApp Cloud API Choice** | Start in `NOTIFICATION_MODE=mock` *(zero setup)*, or add Meta WhatsApp Cloud API sandbox token + allowlisted test phone for live WhatsApp pings in the demo. | **Pending (Optional Bonus)** |
-| 4 | **Before/After Photo Verification** | Include Gemini Vision Before/After repair check on officer resolution (`yes` recommended — hits optional bonus cleanly). | **Pending** |
-| 5 | **Demo Scenario Simulator** | Include a 1-click "Run Demo Case" helper in the minimal Admin/Citizen UI for fast live judging (`yes` recommended). | **Pending** |
-| 6 | **Confidence Threshold & Auto-Resolve Policy** | Default `AUTO_RESOLVE_CONFIDENCE_THRESHOLD = 0.85`. Confirm or adjust. | **Default: `0.85`** |
-| 7 | **Android Build Target** | **Expo Go + Web fallback** for fast iteration vs. **EAS Cloud `.apk` build** (needs Expo login). | **Confirm before Phase 5** |
-| 8 | **Round 1 Portal Verification** | Confirm on your [hackfusion.in](https://hackfusion.in/) dashboard whether your team's Round 1 PPT deadline is `5th Dec` or `9th Dec`. | **User check needed** |
+---
+
+## 2. Environment Configuration & Secret Hygiene
+
+Copy `.env.example` to `.env` at the repository root:
+
+```bash
+cp .env.example .env
+```
+
+Key configuration blocks (`backend/app/config.py`):
+
+- **Core Runtime & RBAC:** `APP_ENV`, `BACKEND_PORT` (`8000`), `JWT_SECRET`, `ALLOWED_ORIGINS`
+- **Database (`Supabase PostgreSQL + pgvector`):** `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`
+  *(Leave `DATABASE_URL` blank for instant local/test execution against the CSV-seeded in-memory `RLock` repository.)*
+- **AI & Multimodal Speech:** `GEMINI_API_KEY` (`gemini-2.5-flash` + `gemini-embedding-2` at `768` dimensions), `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`
+- **Observability:** `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`
+- **Outreach Channels:** `NOTIFICATION_MODE` (`mock` default or `live`), `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`
+- **Policy Thresholds:** `AUTO_RESOLVE_CONFIDENCE_THRESHOLD=0.85`, `DUPLICATE_SIMILARITY_THRESHOLD=0.82`, `DUPLICATE_TIME_WINDOW_DAYS=14`
+
+**Secret Hygiene Invariant:** Verify `.env` is ignored before any commit:
+```bash
+git check-ignore -v .env
+```
+
+---
+
+## 3. Supabase Schema & Historical Dataset Seeding
+
+1. Apply [`database/schema.sql`](database/schema.sql) in the **Supabase SQL Editor** (enables `vector` and `pgcrypto`, creates tables, HNSW vector indexes, RLS on `citizen_vault`, and `match_*` similarity RPCs).
+2. Seed the 20 departments, 30 statutory categories, and 800 baseline Nanded grievances with `gemini-embedding-2` 768-dim vectors:
+
+```bash
+cd backend
+uv run python scripts/seed_supabase.py
+```
+
+---
+
+## 4. Verification & Testing Pyramid
+
+### Automated Backend Test Suite (`backend/tests/`)
+
+```bash
+cd backend
+uv run pytest -v
+```
+
+| Test Module | Coverage Scope |
+| :--- | :--- |
+| `tests/test_policy_gate.py` | Verifies deterministic override across all sensitive categories (`C010`, `C017`, `C018`, `C026`, `C030`), confidence `< 0.85` holds, routine auto-workflow gating, and live DB policy updates |
+| `tests/test_privacy.py` | Verifies regex PII scrubbing, Langfuse payload redaction, Pillow EXIF GPS stripping, taluka centroid GPS clamping, and `WITHHELD_SAFETY_LOCK` on sensitive alerts |
+| `tests/test_duplicates.py` | Verifies vector similarity grouping (`duplicate_groups`) while preserving separate individual `grievance_id` records |
+| `tests/test_lifecycle.py` | Verifies mandatory confirmation gate, citizen dispute/reopen flow (`auto_resolution_allowed = False`), RBAC role boundaries, ElevenLabs/fallback TTS audio, full dossier, custom outreach, and Command Assistant |
+
+### Live Integration Verification Scripts
+
+```bash
+# Verify the 4 mandatory demo scenarios end-to-end via API/pipeline
+cd backend
+uv run python scripts/verify_demo_scenarios.py
+
+# Verify live stack health, auth, intake, outreach & analytics against production/local URL
+uv run python scripts/verify_live_stack.py
+```
+
+### Frontend & Mobile Build Checks
+
+```bash
+# Officer Command Centre TypeScript + Vite production bundle
+cd admin-web
+npm run build
+
+# Citizen Android App strict TypeScript check
+cd ../citizen-app
+npx tsc --noEmit
+```
+
+---
+
+## 5. Production Deployment Runbooks
+
+### A. AWS EC2 + Docker Compose + Caddy HTTPS (`nivaran.3.27.224.177.sslip.io`)
+
+`docker-compose.yml` builds two containers:
+- `nivaran-backend` (`backend/Dockerfile`): `uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port 8000` with healthcheck on `/api/health`
+- `nivaran-admin-web` (`admin-web/Dockerfile`): multi-stage Node 22 build served via Nginx (`try_files $uri $uri/ /index.html` on `:80`, mapped to host `:5173`)
+
+Caddy terminates TLS automatically for `nivaran.3.27.224.177.sslip.io`, routing `/api/*` and `/uploads/*` to `localhost:8000` and all dashboard routes to `localhost:5173`.
+
+Standard zero-touch update command on EC2:
+```bash
+cd ~/Hackfusion && git pull origin main && sudo docker compose up -d --build
+```
+*(When building `admin-web` cleanly on a new domain, update `VITE_API_BASE_URL` in `docker-compose.yml` or pass build-arg pointing to the HTTPS API domain.)*
+
+### B. Android `.apk` Build via Expo EAS (`citizen-app/eas.json`)
+
+`citizen-app/eas.json` configures internal Android APK distribution (`expo-audio`, `expo-image-picker`, `expo-location` permissions declared cleanly in `citizen-app/app.json`) pointing `EXPO_PUBLIC_API_URL` directly to the live production backend:
+
+```bash
+cd citizen-app
+npx eas login
+npx eas build -p android --profile preview
+```
+
+Track cloud builds and download artifacts anytime:
+```bash
+npx eas build:list --platform android --limit 5
+```

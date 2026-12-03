@@ -85,8 +85,15 @@ function DashboardShell() {
     setBanner(null);
     try {
       const res = await api.runDemoScenarios(token);
+      if (res.scenarios && res.scenarios.length > 0) {
+        const created = res.scenarios.map((item) => item.grievance).reverse();
+        setQueue((prev) => {
+          const seen = new Set(created.map((g) => g.grievance_id));
+          return [...created, ...prev.filter((g) => !seen.has(g.grievance_id))];
+        });
+      }
       setBanner(`Created ${res.created_count} live demonstration cases.`);
-      await loadCore();
+      void loadCore();
     } catch (err) {
       setBanner(err instanceof Error ? err.message : "Demo run failed");
     } finally {

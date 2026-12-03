@@ -3,10 +3,19 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+import threading
 from typing import Any, Iterator
 import uuid
 
 from langfuse import Langfuse
+
+
+def _safe_flush(client: Langfuse) -> None:
+    """Flush buffered Langfuse telemetry without blocking API responses."""
+    try:
+        client.flush()
+    except Exception:
+        pass
 
 from app.config import Settings
 from app.security import scrub_dict_for_trace
@@ -58,10 +67,12 @@ class TraceSession:
                 self._root_cm.__exit__(exc_type, exc, tb)
             finally:
                 if self._client is not None:
-                    try:
-                        self._client.flush()
-                    except Exception:
-                        pass
+                    client_ref = self._client
+                    # Flush traces off the request thread so HTTP responses return without network stall
+                    threading.Thread(
+                        target=lambda: _safe_flush(client_ref),
+                        daemon=True,
+                    ).start()
 
     @contextmanager
     def span(

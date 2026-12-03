@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.agents.graph import run_grievance_pipeline
@@ -466,7 +468,8 @@ def run_mandatory_demo_scenarios(
         },
     ]
 
-    results = []
+    # Pre-allocate vaults and sequential ticket IDs cleanly before running concurrent pipelines
+    prepared = []
     for item in scenarios:
         alias = generate_anon_alias()
         vault_id = repo.create_citizen_vault(
@@ -480,6 +483,10 @@ def run_mandatory_demo_scenarios(
             precise_lng=item["geo_lng"],
         )
         gid = repo.next_grievance_id()
+        prepared.append((item, alias, vault_id, gid))
+
+    def _run_one(entry: tuple[dict, str, str, str]) -> dict:
+        item, alias, vault_id, gid = entry
         state = run_grievance_pipeline(
             repo=repo,
             settings=cfg,
@@ -504,6 +511,13 @@ def run_mandatory_demo_scenarios(
                 "confidence_score": item["confidence"],
             },
         )
-        results.append({"scenario": item["label"], "grievance": state["persisted_grievance"]})
+        return {"scenario": item["label"], "grievance": state["persisted_grievance"]}
+
+    # Run scenarios 0 (Routine), 1 (Sensitive), and 2 (Duplicate A) concurrently, then 3 (Duplicate B)
+    # so Scenario 3 consistently finds and clusters onto Scenario 2 in ~1/3 the wall time.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        first_three = list(pool.map(_run_one, prepared[:3]))
+    fourth = _run_one(prepared[3])
+    results = first_three + [fourth]
 
     return {"created_count": len(results), "scenarios": results}

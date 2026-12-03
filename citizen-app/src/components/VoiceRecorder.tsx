@@ -137,13 +137,13 @@ const styles = StyleSheet.create({
   wrap: { marginVertical: 6 },
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   btn: {
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 6,
-    backgroundColor: "#1e293b",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: "#2563eb",
   },
   btnRecording: { backgroundColor: "#be123c" },
-  btnText: { color: "#ffffff", fontSize: 12, fontWeight: "600" },
+  btnText: { color: "#ffffff", fontSize: 12, fontWeight: "700" },
   clearBtn: {
     paddingHorizontal: 10,
     paddingVertical: 8,

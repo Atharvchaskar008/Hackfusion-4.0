@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { AppLanguage } from "../i18n/translations";
+import { COMMAND_THEME } from "../theme";
 
 const OPTIONS: Array<{ code: AppLanguage; label: string }> = [
   { code: "en", label: "English" },
@@ -36,17 +37,17 @@ export function LanguageSelector({
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 8, marginBottom: 12 },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
-    backgroundColor: "#ffffff",
+    borderColor: COMMAND_THEME.skyBorder,
+    backgroundColor: COMMAND_THEME.surface,
   },
   chipActive: {
-    backgroundColor: "#0f172a",
-    borderColor: "#0f172a",
+    backgroundColor: COMMAND_THEME.primary,
+    borderColor: COMMAND_THEME.primary,
   },
-  text: { fontSize: 12, color: "#334155", fontWeight: "600" },
+  text: { fontSize: 12, color: COMMAND_THEME.primaryText, fontWeight: "600" },
   textActive: { color: "#ffffff" },
 });

@@ -477,7 +477,10 @@ export const api = {
     ),
 
   runDemoScenarios: (token: string) =>
-    request<{ created_count: number }>("/api/admin/demo-scenarios", token, {
+    request<{
+      created_count: number;
+      scenarios?: Array<{ scenario: string; grievance: Grievance }>;
+    }>("/api/admin/demo-scenarios", token, {
       method: "POST",
     }),
 
