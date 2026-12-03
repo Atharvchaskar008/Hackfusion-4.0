@@ -8,7 +8,7 @@
 
 > **Live Web Command Centre:** [`https://nivaran.3.27.224.177.sslip.io`](https://nivaran.3.27.224.177.sslip.io)  
 > **Interactive OpenAPI Docs:** [`https://nivaran.3.27.224.177.sslip.io/docs`](https://nivaran.3.27.224.177.sslip.io/docs)  
-> **Android App Build (Expo EAS):** [`ea1d1690-017d-4273-b549-b91322f31de7`](https://expo.dev/accounts/atharvchaskar/projects/nivaran-citizen/builds/ea1d1690-017d-4273-b549-b91322f31de7) · [Download Direct `.apk`](https://expo.dev/artifacts/eas/dUHxVxVLHujs0L1lJBhrc1JxKibkAZXVulQ_ljc-rnI.apk)
+> **Android App Build (Expo EAS):** [`4d1dc2fa-6b8d-42c7-95be-162cf32a8754`](https://expo.dev/accounts/atharvchaskar/projects/nivaran-citizen/builds/4d1dc2fa-6b8d-42c7-95be-162cf32a8754) · [Download Direct `.apk`](https://expo.dev/artifacts/eas/7-mFrp53zuueJuHoR-Rdnh-MncNmqQx6wuA2c5XtG-c.apk)
 
 ---
 
@@ -120,7 +120,7 @@ Hackfusion/
 ## Key Platform Capabilities
 
 ### 1. Citizen Mobile App (Android `.apk` & Web)
-- **Installable Android Build:** [`https://expo.dev/accounts/atharvchaskar/projects/nivaran-citizen/builds/ea1d1690-017d-4273-b549-b91322f31de7`](https://expo.dev/accounts/atharvchaskar/projects/nivaran-citizen/builds/ea1d1690-017d-4273-b549-b91322f31de7) ([Direct APK](https://expo.dev/artifacts/eas/dUHxVxVLHujs0L1lJBhrc1JxKibkAZXVulQ_ljc-rnI.apk))
+- **Installable Android Build:** [`https://expo.dev/accounts/atharvchaskar/projects/nivaran-citizen/builds/4d1dc2fa-6b8d-42c7-95be-162cf32a8754`](https://expo.dev/accounts/atharvchaskar/projects/nivaran-citizen/builds/4d1dc2fa-6b8d-42c7-95be-162cf32a8754) ([Direct APK](https://expo.dev/artifacts/eas/7-mFrp53zuueJuHoR-Rdnh-MncNmqQx6wuA2c5XtG-c.apk))
 - **Multilingual AI Intake:** Natural-language input in **English, मराठी, or हिन्दी**, paired with on-device voice note recording (`expo-audio` → Gemini 2.5 Flash transcription/translation).
 - **Mandatory Draft Confirmation Gate:** Citizens inspect AI-extracted category, normalized English text, location (`taluka` + `locality`), urgency, image advisory, and missing details before clicking **Confirm & Submit**.
 - **Privacy & Anonymous Reporting:** Toggling *Hide my identity* strips image EXIF GPS tags and coarsens spatial coordinates to the taluka centroid.
