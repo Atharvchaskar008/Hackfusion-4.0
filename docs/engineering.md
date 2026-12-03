@@ -42,7 +42,7 @@ git check-ignore -v .env
 
 ## 3. Supabase Schema & Historical Dataset Seeding
 
-1. Apply [`database/schema.sql`](database/schema.sql) in the **Supabase SQL Editor** (enables `vector` and `pgcrypto`, creates tables, HNSW vector indexes, RLS on `citizen_vault`, and `match_*` similarity RPCs).
+1. Apply [`database/schema.sql`](../database/schema.sql) in the **Supabase SQL Editor** (enables `vector` and `pgcrypto`, creates tables, HNSW vector indexes, RLS on `citizen_vault`, and `match_*` similarity RPCs).
 2. Seed the 20 departments, 30 statutory categories, and 800 baseline Nanded grievances with `gemini-embedding-2` 768-dim vectors:
 
 ```bash

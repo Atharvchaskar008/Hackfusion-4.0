@@ -101,9 +101,12 @@ Hackfusion/
 ├── database/schema.sql            # PostgreSQL 16 + pgvector schema, HNSW vector indexes, RLS & RPC similarity functions
 ├── data/                          # Official Nanded civic datasets (30 categories, 20 depts, 800 historical records)
 ├── docker-compose.yml             # Orchestrated local/EC2 stack (backend :8000 + admin-web :5173)
-├── architecture.md                # Deep-dive system, vector, security & UI engineering specification
-├── engineering.md                 # Developer workflows, testing, seed scripts & EC2/EAS deployment runbooks
-└── datasets.md                    # Exploratory audit of official CSV baselines & auto-close governance findings
+└── docs/
+    ├── architecture.md            # Deep-dive system, vector, security & UI engineering specification
+    ├── engineering.md             # Developer workflows, testing, seed scripts & EC2/EAS deployment runbooks
+    ├── datasets.md                # Exploratory audit of official CSV baselines & auto-close governance findings
+    ├── IMPLEMENTATION_PLAN.md     # Phased delivery roadmap & completed capability tracker
+    └── HACKFUSION_REQUIREMENTS.md # Problem statement & evaluation rubric specification
 ```
 
 ---
@@ -191,4 +194,4 @@ npx tsc --noEmit
 npx expo start
 ```
 
-See [`architecture.md`](architecture.md) for deep technical internals and [`engineering.md`](engineering.md) for EC2, Supabase seeding, and Expo EAS `.apk` build pipelines.
+See [`docs/architecture.md`](docs/architecture.md) for deep technical internals, [`docs/engineering.md`](docs/engineering.md) for EC2, Supabase seeding, and Expo EAS `.apk` build pipelines, and [`docs/datasets.md`](docs/datasets.md) for dataset intelligence.

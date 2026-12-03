@@ -38,3 +38,7 @@ Thumbs.db
 *.log
 temp_audio/
 uploads/
+
+# Local-only pitch & demo presentation guides
+docs/DEMO_VIDEO_GUIDE.md
+docs/PPT_CONTENT_GUIDE.md
