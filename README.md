@@ -1,9 +1,14 @@
+<p>
+  <img src="citizen-app/assets/nivaran-logo.png" alt="Nivaran Citizen Logo" width="76" />
+</p>
+
 # Nivaran — Agentic AI Civic Grievance Redressal Platform
 
 **Nivaran** is a production-deployed, multi-surface civic grievance intelligence and command system built for **Nanded District** (HackFusion 4.0). It connects citizens directly to municipal/district authorities across **Android (`Expo React Native`)**, an **Officer Command Centre (`React + TypeScript + Vite`)**, and a **5-Node LangGraph + FastAPI + Supabase (`pgvector`) AI Orchestration Backend**.
 
-> **Live Command Centre & API:** [`https://nivaran.3.27.224.177.sslip.io`](https://nivaran.3.27.224.177.sslip.io)  
-> **Interactive OpenAPI Docs:** [`https://nivaran.3.27.224.177.sslip.io/docs`](https://nivaran.3.27.224.177.sslip.io/docs)
+> **Live Web Command Centre:** [`https://nivaran.3.27.224.177.sslip.io`](https://nivaran.3.27.224.177.sslip.io)  
+> **Interactive OpenAPI Docs:** [`https://nivaran.3.27.224.177.sslip.io/docs`](https://nivaran.3.27.224.177.sslip.io/docs)  
+> **Android App Build (Expo EAS):** [`ea1d1690-017d-4273-b549-b91322f31de7`](https://expo.dev/accounts/atharvchaskar/projects/nivaran-citizen/builds/ea1d1690-017d-4273-b549-b91322f31de7) · [Download Direct `.apk`](https://expo.dev/artifacts/eas/dUHxVxVLHujs0L1lJBhrc1JxKibkAZXVulQ_ljc-rnI.apk)
 
 ---
 
@@ -83,11 +88,12 @@ Hackfusion/
 │   └── Dockerfile                     # Multi-stage Node 22 build + Nginx static container
 │
 ├── citizen-app/                   # Citizen Mobile App (Expo SDK 58 / React Native Android APK & Web)
-│   ├── src/screens/                   # Multilingual Intake (Chat + Voice + Photo/GPS), Live-Synced Tickets, Case Detail & Dispute
-│   ├── src/components/                # LanguageSelector, VoiceRecorder (expo-audio), EvidencePicker, TtsPlayButton
-│   ├── src/api/client.ts              # Production-linked API client defaulting to Live Command Centre HTTPS endpoint
-│   ├── src/theme.ts                   # Shared Blue & White Command Centre design tokens (#f2f6fc / #2563eb / #ffffff)
-│   └── eas.json                       # Expo Application Services internal Android APK build config
+│   ├── assets/                    # Custom Nivaran Citizen blue shield logo & adaptive Android icons
+│   ├── src/screens/               # Multilingual Intake (Chat + Voice + Photo/GPS), Live-Synced Tickets, Case Detail & Dispute
+│   ├── src/components/            # LanguageSelector, VoiceRecorder (expo-audio), EvidencePicker, TtsPlayButton
+│   ├── src/api/client.ts          # Production-linked API client defaulting to Live Command Centre HTTPS endpoint
+│   ├── src/theme.ts               # Shared Blue & White Command Centre design tokens (#f2f6fc / #2563eb / #ffffff)
+│   └── eas.json                   # Expo Application Services internal Android APK build config
 │
 ├── backend/                       # FastAPI + LangGraph AI Orchestration Service (Python 3.12 + uv)
 │   ├── app/agents/                    # LangGraph StateGraph & 5 modular nodes (intake, rag_duplicate, policy_gate, sla_watchdog, action_explain)
@@ -114,6 +120,7 @@ Hackfusion/
 ## Key Platform Capabilities
 
 ### 1. Citizen Mobile App (Android `.apk` & Web)
+- **Installable Android Build:** [`https://expo.dev/accounts/atharvchaskar/projects/nivaran-citizen/builds/ea1d1690-017d-4273-b549-b91322f31de7`](https://expo.dev/accounts/atharvchaskar/projects/nivaran-citizen/builds/ea1d1690-017d-4273-b549-b91322f31de7) ([Direct APK](https://expo.dev/artifacts/eas/dUHxVxVLHujs0L1lJBhrc1JxKibkAZXVulQ_ljc-rnI.apk))
 - **Multilingual AI Intake:** Natural-language input in **English, मराठी, or हिन्दी**, paired with on-device voice note recording (`expo-audio` → Gemini 2.5 Flash transcription/translation).
 - **Mandatory Draft Confirmation Gate:** Citizens inspect AI-extracted category, normalized English text, location (`taluka` + `locality`), urgency, image advisory, and missing details before clicking **Confirm & Submit**.
 - **Privacy & Anonymous Reporting:** Toggling *Hide my identity* strips image EXIF GPS tags and coarsens spatial coordinates to the taluka centroid.

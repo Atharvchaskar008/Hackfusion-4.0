@@ -1,5 +1,11 @@
+const BUILD_API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.toString().trim() || "";
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.toString().trim() || "http://localhost:8000";
+  typeof window !== "undefined" &&
+  window.location.hostname !== "localhost" &&
+  window.location.hostname !== "127.0.0.1" &&
+  (!BUILD_API_BASE_URL || BUILD_API_BASE_URL.includes("localhost"))
+    ? window.location.origin
+    : BUILD_API_BASE_URL || "http://localhost:8000";
 
 export interface Category {
   category_id: string;

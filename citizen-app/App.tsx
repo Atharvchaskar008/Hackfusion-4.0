@@ -1,6 +1,7 @@
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useState } from "react";
 import {
+  Image,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -63,9 +64,10 @@ function CitizenShell() {
         <ScrollView contentContainerStyle={styles.loginWrap}>
           <View style={styles.loginCard}>
             <View style={styles.brandRow}>
-              <View style={styles.crestBox}>
-                <Text style={styles.crestText}>NC</Text>
-              </View>
+              <Image
+                source={require("./assets/icon.png")}
+                style={styles.crestImage}
+              />
               <View style={{ flex: 1 }}>
                 <Text style={styles.title}>Nivaran Citizen</Text>
                 <Text style={styles.subtitle}>
@@ -163,9 +165,10 @@ function CitizenShell() {
       <StatusBar style="dark" />
       <View style={styles.header}>
         <View style={styles.headerBrand}>
-          <View style={styles.headerCrest}>
-            <Text style={styles.headerCrestText}>NC</Text>
-          </View>
+          <Image
+            source={require("./assets/icon.png")}
+            style={styles.headerLogo}
+          />
           <View>
             <Text style={styles.headerTitle}>Nivaran Citizen</Text>
             <Text style={styles.headerMeta}>
@@ -243,15 +246,11 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
-  crestBox: {
-    width: 42,
-    height: 42,
+  crestImage: {
+    width: 46,
+    height: 46,
     borderRadius: 12,
-    backgroundColor: COMMAND_THEME.primary,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  crestText: { color: "#ffffff", fontWeight: "800", fontSize: 16 },
   title: { fontSize: 20, fontWeight: "800", color: COMMAND_THEME.ink },
   subtitle: { fontSize: 12, color: COMMAND_THEME.inkMuted, marginTop: 2 },
   livePill: {
@@ -322,15 +321,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerBrand: { flexDirection: "row", alignItems: "center", gap: 10 },
-  headerCrest: {
-    width: 34,
-    height: 34,
+  headerLogo: {
+    width: 36,
+    height: 36,
     borderRadius: 10,
-    backgroundColor: COMMAND_THEME.primary,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  headerCrestText: { color: "#ffffff", fontWeight: "800", fontSize: 13 },
   headerTitle: { fontSize: 15, fontWeight: "800", color: COMMAND_THEME.ink },
   headerMeta: { fontSize: 11, color: COMMAND_THEME.primary, fontWeight: "600" },
   logoutBtn: {
