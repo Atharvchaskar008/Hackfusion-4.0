@@ -202,3 +202,11 @@ npx expo start
 ```
 
 See [`docs/architecture.md`](docs/architecture.md) for deep technical internals, [`docs/engineering.md`](docs/engineering.md) for EC2, Supabase seeding, and Expo EAS `.apk` build pipelines, and [`docs/datasets.md`](docs/datasets.md) for dataset intelligence.
+
+---
+
+## License
+
+This project is released under the [MIT License](LICENSE).
+
+Made for **HackFusion 4.0** by **Team Dranzer** — Atharv Chaskar, Prathamesh Patil, and Nikhil Awadhwal.
